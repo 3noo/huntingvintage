@@ -3,6 +3,8 @@
 @tailwind utilities;
 
 :root {
+  --font-serif: "Newsreader", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
   --bg-canvas: #F4F1EC;
   --bg-surface: #EAE5DC;
   --bg-card: #FAF8F4;
