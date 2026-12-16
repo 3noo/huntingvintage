@@ -51,6 +51,29 @@
   font-variant-numeric: tabular-nums;
 }
 
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Page-open Hero image slow settle */
+@keyframes heroSettle {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.animate-hero-settle {
+  animation: heroSettle 1100ms var(--ease-editorial) both;
+  will-change: transform;
+}
+
 /* Subtle editorial entrance animation */
 @keyframes fadeSlideUp {
   from {
@@ -64,11 +87,62 @@
 }
 
 .animate-editorial-in {
-  animation: fadeSlideUp 520ms var(--ease-editorial) both;
+  animation: fadeSlideUp 580ms var(--ease-editorial) both;
 }
 
 .animate-editorial-in-delay {
-  animation: fadeSlideUp 560ms var(--ease-editorial) 100ms both;
+  animation: fadeSlideUp 600ms var(--ease-editorial) 110ms both;
+}
+
+.animate-editorial-in-cta {
+  animation: fadeSlideUp 600ms var(--ease-editorial) 210ms both;
+}
+
+/* Bag drawer item & upsell smooth staggered entrance */
+@keyframes drawerItemIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes drawerCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-drawer-item {
+  animation: drawerItemIn 420ms var(--ease-editorial) both;
+}
+
+.animate-drawer-card {
+  animation: drawerCardIn 460ms var(--ease-editorial) both;
+}
+
+/* Scroll-reveal utility (used by Reveal.tsx) */
+.reveal-base {
+  transition: opacity 560ms var(--ease-editorial),
+    transform 560ms var(--ease-editorial);
+}
+
+.reveal-hidden {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -76,11 +150,23 @@
     scroll-behavior: auto;
   }
 
+  .animate-hero-settle,
   .animate-editorial-in,
-  .animate-editorial-in-delay {
+  .animate-editorial-in-delay,
+  .animate-editorial-in-cta,
+  .animate-drawer-item,
+  .animate-drawer-card {
     animation: none;
     opacity: 1;
     transform: none;
+  }
+
+  .reveal-base,
+  .reveal-hidden,
+  .reveal-visible {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 
   *,

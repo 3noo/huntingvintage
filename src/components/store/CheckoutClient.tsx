@@ -152,7 +152,7 @@ export function CheckoutClient() {
           </h1>
 
           <p className="mt-3 max-w-[54ch] text-base leading-relaxed text-ink-muted">
-            Your one-of-one{" "}
+            Your{" "}
             {confirmedOrder.items.length === 1 ? "piece is" : "pieces are"} now
             reserved for you. Our team will message you on WhatsApp at{" "}
             <span className="font-medium text-ink">
@@ -250,7 +250,7 @@ export function CheckoutClient() {
                       {item.product_title}
                     </Link>
                     <p className="mt-0.5 text-sm text-ink-muted">
-                      Size {item.product_size} · Qty 1 (1 of 1)
+                      Size {item.product_size}
                     </p>
                     {item.is_bundle && (
                       <span className="mt-1 inline-block bg-forest px-2 py-0.5 text-xs font-medium text-card">
@@ -362,8 +362,8 @@ export function CheckoutClient() {
           Your bag is empty
         </h1>
         <p className="mx-auto mt-3 max-w-[40ch] text-base leading-relaxed text-ink-muted">
-          Select a one-of-one piece from the archive before completing your Cash
-          on Delivery order.
+          Select a piece from the archive before completing your Cash on
+          Delivery order.
         </p>
         <div className="mt-8">
           <Link
@@ -583,7 +583,7 @@ export function CheckoutClient() {
                 </p>
                 <p className="mt-1 text-sm leading-relaxed text-ink-muted">
                   Pay the courier in Albanian Lekë when your package arrives.
-                  Submitting reserves your 1-of-1 piece immediately.
+                  Submitting reserves your piece immediately.
                 </p>
               </div>
             </div>
@@ -620,8 +620,7 @@ export function CheckoutClient() {
               Order summary
             </h2>
             <p className="mt-1 text-sm text-ink-muted">
-              {items.length} one-of-one{" "}
-              {items.length === 1 ? "piece" : "pieces"}
+              {items.length} {items.length === 1 ? "piece" : "pieces"}
             </p>
 
             <ul className="mt-6 divide-y divide-hairline">
@@ -668,7 +667,7 @@ export function CheckoutClient() {
                       </div>
                       <div className="mt-1 flex items-baseline justify-between gap-2">
                         <span className="text-sm text-ink-muted">
-                          Size {item.size} · 1 of 1
+                          Size {item.size}
                         </span>
                         <div className="flex items-baseline gap-1.5">
                           {discountPct !== null &&

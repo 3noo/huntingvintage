@@ -6,7 +6,7 @@ import { ArrowRight } from "lucide-react";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "The story behind Hunting Vintage in Albania: authentic one-of-one garments, sustainable sourcing, and Cash on Delivery policies.",
+    "The story behind Hunting Vintage in Albania: curated vintage garments, sustainable sourcing, and Cash on Delivery policies.",
 };
 
 export default function AboutPage() {
@@ -20,7 +20,7 @@ export default function AboutPage() {
         <p className="mt-6 max-w-[60ch] text-base leading-relaxed text-ink-muted">
           At Hunting Vintage, we are dedicated to reviving the lasting character
           of vintage fashion across Albania. Our mission is to curate a focused
-          archive of authentic, one-of-one garments that carry real history,
+          archive of authentic vintage garments that carry real history,
           heavyweight fabrics, and individuality you cannot find on fast-fashion
           racks.
         </p>
@@ -72,12 +72,12 @@ export default function AboutPage() {
         <div className="mt-10 grid grid-cols-1 gap-10 md:grid-cols-3">
           <div className="border-t border-hairline pt-6">
             <h3 className="text-base font-semibold text-ink">
-              Strict 1-of-1 availability
+              Single-piece archive
             </h3>
             <p className="mt-2.5 text-base leading-relaxed text-ink-muted">
-              Every listing represents one physical garment. When you place a
-              checkout request, the piece is reserved immediately while we
-              confirm your order on WhatsApp.
+              Every listing represents one unique physical garment. When you
+              place an order, the piece is reserved immediately while we confirm
+              on WhatsApp.
             </p>
           </div>
 

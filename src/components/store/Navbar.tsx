@@ -64,32 +64,34 @@ export function Navbar() {
         "z-40",
       ].join(" ")}
     >
-      {/* Sleek Editorial Announcement / Drop Bar */}
+      {/* Sleek Single-Line Editorial Drop Bar */}
       {showDropBar && (
         <div className="border-b border-[#FAF8F4]/10 bg-ink text-canvas">
-          <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-3 px-4 py-2 text-sm sm:px-8">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[#F4F1EC]/90">
-              <span>
-                1-of-1 vintage pieces · Cash on delivery across Albania
+          <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-2 px-4 py-1.5 text-xs sm:px-8 sm:py-2 sm:text-sm">
+            <div className="flex min-w-0 items-center gap-x-2.5 overflow-hidden text-[#F4F1EC]/90 sm:gap-x-4">
+              <span className="truncate">
+                <span className="sm:hidden">Vintage · COD Albania</span>
+                <span className="hidden sm:inline">
+                  Curated vintage · Cash on delivery across Albania
+                </span>
               </span>
-              <span
-                className="hidden text-[#F4F1EC]/35 sm:inline"
-                aria-hidden="true"
-              >
+              <span className="text-[#F4F1EC]/35" aria-hidden="true">
                 |
               </span>
-              <div className="flex items-center gap-3.5">
+              <div className="flex shrink-0 items-center gap-2.5 sm:gap-3.5">
                 <Link
                   href="/shop?onSale=true"
-                  className="font-medium text-card underline decoration-[#FAF8F4]/45 underline-offset-4 transition-colors duration-150 hover:decoration-card"
+                  className="whitespace-nowrap font-medium text-card underline decoration-[#FAF8F4]/45 underline-offset-4 transition-colors duration-150 hover:decoration-card"
                 >
-                  Archive Offers
+                  <span className="sm:hidden">Offers</span>
+                  <span className="hidden sm:inline">Archive Offers</span>
                 </Link>
                 <Link
                   href="/shop?bundle=true"
-                  className="font-medium text-card underline decoration-[#FAF8F4]/45 underline-offset-4 transition-colors duration-150 hover:decoration-card"
+                  className="whitespace-nowrap font-medium text-card underline decoration-[#FAF8F4]/45 underline-offset-4 transition-colors duration-150 hover:decoration-card"
                 >
-                  1+1 Drops
+                  <span className="sm:hidden">1+1</span>
+                  <span className="hidden sm:inline">1+1 Drops</span>
                 </Link>
               </div>
             </div>
@@ -114,7 +116,7 @@ export function Navbar() {
             : "border-b border-hairline bg-[#F4F1EC]/95 text-ink backdrop-blur-md",
         ].join(" ")}
       >
-        <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between px-5 sm:px-8 md:h-[74px]">
+        <div className="mx-auto flex h-14 max-w-[1360px] items-center justify-between px-4 sm:h-16 sm:px-8 md:h-[74px]">
           {/* Brand Wordmark */}
           <Link
             href="/"
@@ -124,7 +126,7 @@ export function Navbar() {
             <img
               src={overHero ? "/images/logo-light.png" : "/images/logo-dark.png"}
               alt="Hunting Vintage"
-              className="h-10 w-auto object-contain transition-transform duration-200 ease-out group-hover:scale-[1.03] sm:h-11"
+              className="h-8 w-auto object-contain transition-transform duration-200 ease-out group-hover:scale-[1.03] sm:h-10 md:h-11"
             />
             <span className="sr-only">Hunting Vintage</span>
           </Link>
@@ -178,25 +180,25 @@ export function Navbar() {
           </nav>
 
           {/* Mobile Actions */}
-          <div className="flex items-center gap-2 md:hidden">
+          <div className="flex items-center gap-1.5 md:hidden">
             <button
               type="button"
               onClick={openDrawer}
               className={[
-                "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors duration-150",
+                "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors duration-150 sm:text-sm",
                 overHero
-                  ? "border border-[#FAF8F4]/40 bg-[#FAF8F4]/10 text-card"
+                  ? "border border-[#FAF8F4]/40 bg-[#FAF8F4]/10 text-card backdrop-blur-sm"
                   : "border border-hairline bg-card text-ink",
               ].join(" ")}
               aria-label={`Open shopping bag with ${count} pieces`}
             >
-              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+              <ShoppingBag className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
               <span className="tabular-nums">{count}</span>
             </button>
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-150"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-150"
               aria-label={mobileOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileOpen}
             >

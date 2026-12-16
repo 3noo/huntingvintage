@@ -23,8 +23,8 @@ export function Footer() {
               <span className="sr-only">Hunting Vintage</span>
             </Link>
             <p className="mt-4 max-w-[42ch] text-base leading-relaxed text-[#F4F1EC]/75">
-              Curated one-of-one vintage clothing in Tirana, Albania. Every piece
-              is hand-sourced, inspected, and delivered Cash on Delivery after
+              Curated vintage clothing in Tirana, Albania. Every piece is
+              hand-sourced, inspected, and delivered Cash on Delivery after
               WhatsApp confirmation.
             </p>
           </div>
@@ -105,7 +105,7 @@ export function Footer() {
         </div>
 
         <div className="mt-14 flex flex-col gap-4 border-t border-[#F4F1EC]/15 pt-8 text-sm text-[#F4F1EC]/65 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {year} Hunting Vintage Albania. All pieces are 1 of 1.</p>
+          <p>© {year} Hunting Vintage Albania.</p>
           <div className="flex items-center gap-6">
             <span>Pagesë në Dorëzim · Cash on Delivery</span>
             <Link

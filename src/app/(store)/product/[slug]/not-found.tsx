@@ -10,7 +10,7 @@ export default function ProductNotFound() {
       </h1>
       <p className="mx-auto mt-4 max-w-[46ch] text-base leading-relaxed text-ink-muted">
         The link may have changed or the archival listing has been removed.
-        Explore currently available one-of-one pieces in our shop.
+        Explore currently available vintage pieces in our shop.
       </p>
       <div className="mt-8">
         <Link

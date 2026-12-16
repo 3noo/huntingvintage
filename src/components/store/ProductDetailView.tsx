@@ -84,9 +84,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
     },
     {
       label: "Availability",
-      value: product.is_bundle
-        ? "Only 1 duo drop (1 of 1)"
-        : "Only 1 piece (1 of 1)",
+      value: product.is_bundle ? "Single 2-piece drop" : "Single piece",
     },
   ];
 
@@ -192,7 +190,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
               )}
               {isAvailable && !bundleLabel && discountPct === null && (
                 <p className="text-sm font-medium text-forest">
-                  Only 1 piece available · 1 of 1
+                  Single piece available
                 </p>
               )}
             </div>
@@ -226,10 +224,10 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                 )}
             </div>
 
-            {/* Scarcity indicator */}
-            {isAvailable && (
+            {/* Subtle availability line for bundle / discounted items */}
+            {isAvailable && (bundleLabel || discountPct !== null) && (
               <p className="mt-2.5 text-sm font-medium text-ink-muted">
-                Only 1 in the world — once reserved, it&apos;s gone
+                Single piece available
               </p>
             )}
 
@@ -316,8 +314,8 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                   </button>
                   <p className="mt-3 text-sm leading-relaxed text-ink-muted">
                     {isReserved
-                      ? "Another shopper has placed a pending Cash on Delivery order for this 1-of-1 piece. If their order is cancelled, it returns to the archive."
-                      : "This one-of-one archival piece has been sold. Explore the catalog for similar finds."}
+                      ? "Another shopper has placed a pending Cash on Delivery order for this piece. If their order is cancelled, it returns to the archive."
+                      : "This archival piece has been sold. Explore the catalog for similar finds."}
                   </p>
                 </div>
               )}

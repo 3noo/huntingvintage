@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -64,6 +64,16 @@ export function CartDrawer() {
 
   const [catalog, setCatalog] = useState<Product[]>([]);
   const [loadedCatalog, setLoadedCatalog] = useState(false);
+  const [openCycle, setOpenCycle] = useState(0);
+  const prevOpenRef = useRef(false);
+
+  // Increment openCycle on each false -> true transition so items glide in fresh on open
+  useEffect(() => {
+    if (isOpen && !prevOpenRef.current) {
+      setOpenCycle((c) => c + 1);
+    }
+    prevOpenRef.current = isOpen;
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -74,7 +84,7 @@ export function CartDrawer() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isOpen, closeDrawer]);
 
-  // Load available pieces once for the "Complete the Fit" 1-of-1 upsell
+  // Load available pieces once for the "Complete the fit" suggestions
   useEffect(() => {
     if (!isOpen || loadedCatalog) return;
     let active = true;
@@ -94,7 +104,7 @@ export function CartDrawer() {
     };
   }, [isOpen, loadedCatalog]);
 
-  // Pick up to 2 complementary 1-of-1 pieces by outfit slot (discounted first, then newest)
+  // Pick up to 2 complementary pieces by outfit slot (discounted first, then newest)
   const upsellPieces = useMemo<RecommendedPiece[]>(() => {
     if (catalog.length === 0 || items.length === 0) return [];
     const inBagIds = new Set(items.map((item) => item.id));
@@ -156,97 +166,125 @@ export function CartDrawer() {
     });
   }, [catalog, items]);
 
-  if (!isOpen) return null;
+  // Base delay for "Complete the fit" cards right after bag line items finish gliding in
+  const upsellBaseDelayMs = Math.min(items.length, 4) * 45 + 110;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end"
+      className={[
+        "fixed inset-0 z-50 flex justify-end transition-[visibility] duration-[450ms]",
+        isOpen
+          ? "visible pointer-events-auto"
+          : "invisible pointer-events-none",
+      ].join(" ")}
       role="dialog"
-      aria-modal="true"
+      aria-modal={isOpen}
+      aria-hidden={!isOpen}
       aria-label="Shopping bag"
     >
-      {/* Backdrop */}
+      {/* Smooth Editorial Backdrop */}
       <div
-        className="fixed inset-0 bg-[#141311]/45 backdrop-blur-[2px] transition-opacity duration-200"
+        className={[
+          "fixed inset-0 bg-[#141311]/45 backdrop-blur-[2px] transition-opacity duration-300 ease-out",
+          isOpen ? "opacity-100" : "opacity-0",
+        ].join(" ")}
         onClick={closeDrawer}
         aria-hidden="true"
       />
 
-      {/* Slide-Over Panel */}
-      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-hairline bg-canvas text-ink shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-hairline px-6 py-5">
+      {/* Silky Slide-Over Quiet-Luxury Panel */}
+      <aside
+        className={[
+          "relative z-10 flex h-full w-full max-w-[440px] flex-col border-l border-hairline bg-canvas text-ink shadow-2xl",
+          "transform-gpu transition-transform duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
+          isOpen ? "translate-x-0" : "translate-x-full",
+        ].join(" ")}
+      >
+        {/* Architectural Header */}
+        <div className="flex items-start justify-between border-b border-hairline px-6 py-5 sm:px-7 sm:py-6">
           <div>
-            <h2 className="font-serif text-[1.5rem] font-medium leading-none text-ink">
-              Your Bag
-            </h2>
-            <p className="mt-1 text-sm text-ink-muted">
-              {items.length === 0
-                ? "No pieces selected yet"
-                : `${items.length} one-of-one ${items.length === 1 ? "piece" : "pieces"}`}
+            <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-ink-muted">
+              Shopping Bag
             </p>
+            <div className="mt-1 flex items-baseline gap-2.5">
+              <h2 className="font-serif text-[1.6rem] font-normal leading-none tracking-[-0.02em] text-ink">
+                Your Bag
+              </h2>
+              <span className="text-sm tabular-nums text-ink-muted">
+                ({items.length})
+              </span>
+            </div>
           </div>
           <button
             type="button"
             onClick={closeDrawer}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hairline bg-card text-ink transition-colors duration-150 hover:border-[#141311]/40"
+            className="inline-flex h-9 w-9 items-center justify-center border border-hairline bg-card text-ink transition-[border-color,background-color,transform] duration-200 ease-out hover:border-ink hover:bg-surface active:scale-95"
             aria-label="Close bag"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Items List + Complete the Fit Upsell */}
-        <div className="flex-1 overflow-y-auto px-6 py-5">
+        {/* Scrollable Items + Complete the Fit */}
+        <div className="flex-1 overflow-y-auto px-6 py-6 sm:px-7">
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center py-12 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-ink-muted">
+              <div className="flex h-12 w-12 items-center justify-center border border-hairline bg-card text-ink-muted">
                 <ShoppingBag className="h-5 w-5" aria-hidden="true" />
               </div>
-              <p className="mt-4 font-serif text-xl text-ink">
+              <p className="mt-5 font-serif text-xl font-normal text-ink">
                 Your bag is empty
               </p>
-              <p className="mt-2 max-w-[30ch] text-sm leading-relaxed text-ink-muted">
-                Every Hunting Vintage garment is a single 1-of-1 find. Once it
-                is reserved, there is no restock.
+              <p className="mt-2 max-w-[28ch] text-sm leading-relaxed text-ink-muted">
+                Browse the archive to add curated vintage pieces to your bag.
               </p>
               <Link
                 href="/shop"
                 onClick={closeDrawer}
-                className="mt-6 inline-flex items-center gap-2 rounded-full bg-forest px-6 py-3 text-sm font-medium text-card transition-colors duration-150 hover:bg-forest-hover"
+                className="group mt-7 inline-flex items-center gap-2.5 bg-forest px-7 py-3.5 text-sm font-medium tracking-[0.03em] text-card transition-colors duration-200 hover:bg-forest-hover"
               >
                 <span>Browse the Archive</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowRight
+                  className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
               </Link>
             </div>
           ) : (
             <div>
               <ul className="divide-y divide-hairline">
-                {items.map((item) => {
+                {items.map((item, idx) => {
                   const discountPct = getDiscountPercent(
                     item.price_all,
                     item.compare_at_price_all
                   );
                   return (
-                    <li key={item.id} className="flex gap-4 py-5 first:pt-0">
+                    <li
+                      key={`${openCycle}-${item.id}`}
+                      style={{ animationDelay: `${70 + idx * 45}ms` }}
+                      className={[
+                        "group flex gap-4 py-5 first:pt-0",
+                        isOpen ? "animate-drawer-item" : "",
+                      ].join(" ")}
+                    >
                       <Link
                         href={`/product/${item.slug}`}
                         onClick={closeDrawer}
-                        className="h-24 w-20 shrink-0 overflow-hidden bg-surface"
+                        className="h-28 w-[88px] shrink-0 overflow-hidden bg-surface"
                       >
                         <img
                           src={item.image}
                           alt={item.title}
-                          className="h-full w-full object-cover"
+                          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                         />
                       </Link>
-                      <div className="flex flex-1 flex-col justify-between">
+                      <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
                         <div>
                           <div className="flex items-start justify-between gap-2">
                             <Link
                               href={`/product/${item.slug}`}
                               onClick={closeDrawer}
-                              className="font-serif text-base font-medium leading-snug text-ink hover:text-forest"
+                              className="font-serif text-[15px] font-medium leading-snug text-ink transition-colors duration-150 hover:text-forest"
                             >
                               {item.title}
                             </Link>
@@ -259,22 +297,22 @@ export function CartDrawer() {
                               <Trash2 className="h-4 w-4" aria-hidden="true" />
                             </button>
                           </div>
-                          <p className="mt-1 text-sm text-ink-muted">
-                            Size {item.size} · {item.era} · Qty 1 (1 of 1)
+                          <p className="mt-1 text-xs text-ink-muted">
+                            Size {item.size} · {item.era}
                           </p>
                           {item.is_bundle && (
-                            <span className="mt-1.5 inline-block bg-forest px-2 py-0.5 text-xs font-medium text-card">
+                            <span className="mt-1.5 inline-block bg-forest px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.08em] text-card">
                               {item.bundle_badge || "1 + 1 Free"}
                             </span>
                           )}
                         </div>
-                        <div className="mt-2 flex items-baseline gap-2">
-                          <span className="text-base font-semibold tabular-nums text-ink">
+                        <div className="mt-2.5 flex items-baseline gap-2">
+                          <span className="text-sm font-semibold tabular-nums text-ink">
                             {formatPriceAll(item.price_all)}
                           </span>
                           {discountPct !== null &&
                             item.compare_at_price_all && (
-                              <span className="text-sm tabular-nums text-ink-muted line-through">
+                              <span className="text-xs tabular-nums text-ink-muted line-through">
                                 {formatPriceAll(item.compare_at_price_all)}
                               </span>
                             )}
@@ -285,47 +323,53 @@ export function CartDrawer() {
                 })}
               </ul>
 
-              {/* Complete the Fit 1-of-1 Upsell */}
+              {/* Complete the Fit — Quiet-Luxury Complementary Pairings */}
               {upsellPieces.length > 0 && (
                 <div className="mt-8 border-t border-hairline pt-6">
                   <div className="flex items-baseline justify-between">
-                    <h3 className="font-serif text-lg font-medium text-ink">
+                    <h3 className="text-[10px] font-medium uppercase tracking-[0.16em] text-ink">
                       Complete the fit
                     </h3>
-                    <span className="text-sm text-ink-muted">
-                      1-of-1 archive picks
+                    <span className="text-[10px] uppercase tracking-[0.14em] text-ink-muted">
+                      Archive picks
                     </span>
                   </div>
                   <ul className="mt-4 space-y-3">
-                    {upsellPieces.map(({ product: piece, reason }) => {
+                    {upsellPieces.map(({ product: piece, reason }, idx) => {
                       const pieceDiscount = getDiscountPercent(
                         piece.price_all,
                         piece.compare_at_price_all
                       );
                       return (
                         <li
-                          key={piece.id}
-                          className="flex items-center gap-3 border border-hairline bg-card p-2.5"
+                          key={`${openCycle}-${piece.id}`}
+                          style={{
+                            animationDelay: `${upsellBaseDelayMs + idx * 70}ms`,
+                          }}
+                          className={[
+                            "group flex items-center gap-3.5 border border-hairline bg-card p-3 transition-[border-color] duration-200 hover:border-[#141311]/35",
+                            isOpen ? "animate-drawer-card" : "",
+                          ].join(" ")}
                         >
                           <Link
                             href={`/product/${piece.slug}`}
                             onClick={closeDrawer}
-                            className="h-16 w-14 shrink-0 overflow-hidden bg-surface"
+                            className="h-[72px] w-[58px] shrink-0 overflow-hidden bg-surface"
                           >
                             <img
                               src={piece.images[0] ?? "/images/Hero.jpeg"}
                               alt={piece.title}
-                              className="h-full w-full object-cover"
+                              className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                             />
                           </Link>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-medium text-forest">
+                            <p className="truncate text-[10px] font-medium uppercase tracking-[0.12em] text-forest">
                               {reason}
                             </p>
                             <Link
                               href={`/product/${piece.slug}`}
                               onClick={closeDrawer}
-                              className="mt-0.5 block truncate font-serif text-sm font-medium text-ink hover:text-forest"
+                              className="mt-0.5 block truncate font-serif text-sm font-medium text-ink transition-colors duration-150 hover:text-forest"
                             >
                               {piece.title}
                             </Link>
@@ -350,7 +394,7 @@ export function CartDrawer() {
                           <button
                             type="button"
                             onClick={() => addItem(piece, false)}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-ink px-3 py-1.5 text-sm font-medium text-ink transition-[background-color,color] duration-150 hover:bg-ink hover:text-card"
+                            className="inline-flex shrink-0 items-center gap-1 border border-ink px-3 py-1.5 text-xs font-medium tracking-[0.04em] text-ink transition-[background-color,color,transform] duration-200 ease-out hover:bg-ink hover:text-card active:scale-[0.97]"
                             aria-label={`Add ${piece.title} to bag`}
                           >
                             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -366,36 +410,42 @@ export function CartDrawer() {
           )}
         </div>
 
-        {/* Footer Summary */}
+        {/* Architectural Summary Footer */}
         {items.length > 0 && (
-          <div className="border-t border-hairline bg-card px-6 py-5">
+          <div className="border-t border-hairline bg-card px-6 py-5 sm:px-7 sm:py-6">
+            <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-ink-muted">
+              Summary
+            </p>
             {totalSavingsAll > 0 && (
-              <div className="mb-2 flex items-baseline justify-between text-sm">
+              <div className="mt-3 flex items-baseline justify-between text-sm">
                 <span className="text-forest">Total savings</span>
                 <span className="font-semibold tabular-nums text-forest">
                   -{formatPriceAll(totalSavingsAll)}
                 </span>
               </div>
             )}
-            <div className="flex items-baseline justify-between">
+            <div className="mt-2 flex items-baseline justify-between">
               <span className="text-sm text-ink-muted">
                 Subtotal (Cash on Delivery)
               </span>
-              <span className="text-base font-semibold tabular-nums text-ink">
+              <span className="text-lg font-semibold tabular-nums text-ink">
                 {formatPriceAll(totalAll)}
               </span>
             </div>
-            <p className="mt-2 text-sm text-ink-muted">
+            <p className="mt-2 text-xs leading-relaxed text-ink-muted">
               No online card required. We confirm your order via WhatsApp before
               dispatch.
             </p>
             <Link
               href="/checkout"
               onClick={closeDrawer}
-              className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-forest px-6 py-3.5 text-base font-medium text-card transition-colors duration-150 hover:bg-forest-hover"
+              className="group mt-5 flex w-full items-center justify-center gap-2.5 bg-forest px-6 py-4 text-sm font-medium tracking-[0.04em] text-card transition-[background-color,transform] duration-200 ease-out hover:bg-forest-hover active:scale-[0.99]"
             >
               <span>Proceed to Checkout</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight
+                className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-1"
+                aria-hidden="true"
+              />
             </Link>
           </div>
         )}

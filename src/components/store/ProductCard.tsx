@@ -49,56 +49,72 @@ export function ProductCard({ product }: ProductCardProps) {
           alt={product.title}
           loading="lazy"
           className={[
-            "h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]",
+            "h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035]",
             !isAvailable ? "opacity-75 grayscale-[20%]" : "",
           ].join(" ")}
         />
 
-        {/* Semantic status & pricing tags */}
-        <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
+        {/* Semantic status & pricing tags — compact on 2-column mobile */}
+        <div className="absolute left-2 top-2 flex flex-wrap items-center gap-1 sm:left-3 sm:top-3 sm:gap-1.5">
           {isReserved && (
-            <span className="bg-status-reserved-bg px-2.5 py-1 text-sm font-medium text-status-reserved">
-              Reserved · Rezervuar
+            <span className="bg-status-reserved-bg px-1.5 py-0.5 text-[10px] font-medium leading-tight text-status-reserved sm:px-2.5 sm:py-1 sm:text-[11px]">
+              <span className="sm:hidden">Reserved</span>
+              <span className="hidden sm:inline">Reserved · Rezervuar</span>
             </span>
           )}
           {isSold && (
-            <span className="bg-status-sold-bg px-2.5 py-1 text-sm font-medium text-status-sold">
-              Sold · E Shitur
+            <span className="bg-status-sold-bg px-1.5 py-0.5 text-[10px] font-medium leading-tight text-status-sold sm:px-2.5 sm:py-1 sm:text-[11px]">
+              <span className="sm:hidden">Sold</span>
+              <span className="hidden sm:inline">Sold · E Shitur</span>
             </span>
           )}
           {isAvailable && bundleLabel && (
-            <span className="bg-forest px-2.5 py-1 text-sm font-medium text-card">
+            <span className="bg-forest px-1.5 py-0.5 text-[10px] font-medium leading-tight text-card sm:px-2.5 sm:py-1 sm:text-[11px]">
               {bundleLabel}
             </span>
           )}
           {isAvailable && discountPct !== null && (
-            <span className="bg-[#8B2E24] px-2.5 py-1 text-sm font-medium tabular-nums text-card">
+            <span className="bg-[#8B2E24] px-1.5 py-0.5 text-[10px] font-medium leading-tight tabular-nums text-card sm:px-2.5 sm:py-1 sm:text-[11px]">
               -{discountPct}%
             </span>
           )}
         </div>
       </Link>
 
-      <div className="mt-3.5 flex flex-1 flex-col justify-between gap-2">
+      <div className="mt-2.5 flex flex-1 flex-col justify-between gap-1.5 sm:mt-3.5 sm:gap-2">
         <div>
           <Link
             href={`/product/${product.slug}`}
-            className="block font-serif text-base font-medium leading-snug text-ink transition-colors duration-150 group-hover:text-forest"
+            className="line-clamp-2 font-serif text-[13px] font-medium leading-snug text-ink transition-colors duration-150 group-hover:text-forest sm:text-[15px]"
           >
             {product.title}
           </Link>
-          <p className="mt-1 text-sm text-ink-muted">
-            {product.is_bundle
-              ? `2-Piece Drop · Size ${product.size} · 1 of 1`
-              : `Size ${product.size} · ${product.era} · 1 of 1`}
+          <p className="mt-0.5 truncate text-[11px] text-ink-muted sm:mt-1 sm:text-sm">
+            {product.is_bundle ? (
+              <>
+                <span className="sm:hidden">2-Piece · {product.size}</span>
+                <span className="hidden sm:inline">
+                  2-Piece Drop · Size {product.size}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="sm:hidden">
+                  Size {product.size} · {product.era}
+                </span>
+                <span className="hidden sm:inline">
+                  Size {product.size} · {product.era}
+                </span>
+              </>
+            )}
           </p>
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-1">
-          <div className="flex flex-wrap items-baseline gap-x-2">
+        <div className="flex items-baseline justify-between gap-1.5 pt-0.5 sm:pt-1">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 sm:gap-x-2">
             <span
               className={[
-                "text-base font-semibold tabular-nums",
+                "whitespace-nowrap text-[13px] font-semibold tabular-nums sm:text-base",
                 isSold ? "text-ink-muted line-through" : "text-ink",
               ].join(" ")}
             >
@@ -107,7 +123,7 @@ export function ProductCard({ product }: ProductCardProps) {
             {discountPct !== null &&
               product.compare_at_price_all &&
               !isSold && (
-                <span className="text-sm tabular-nums text-ink-muted line-through">
+                <span className="whitespace-nowrap text-[11px] tabular-nums text-ink-muted line-through sm:text-sm">
                   {formatPriceAll(product.compare_at_price_all)}
                 </span>
               )}
@@ -118,7 +134,7 @@ export function ProductCard({ product }: ProductCardProps) {
               type="button"
               onClick={handleBagAction}
               className={[
-                "inline-flex shrink-0 items-center gap-1 text-sm font-medium transition-colors duration-150",
+                "inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[11px] font-medium transition-colors duration-150 sm:gap-1 sm:text-sm",
                 inBag ? "text-forest" : "text-ink-muted hover:text-forest",
               ].join(" ")}
               aria-label={
@@ -129,18 +145,19 @@ export function ProductCard({ product }: ProductCardProps) {
             >
               {inBag ? (
                 <>
-                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                   <span>In bag</span>
                 </>
               ) : (
                 <>
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Add to bag</span>
+                  <Plus className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                  <span className="sm:hidden">Bag</span>
+                  <span className="hidden sm:inline">Add to bag</span>
                 </>
               )}
             </button>
           ) : (
-            <span className="shrink-0 text-sm text-ink-muted">
+            <span className="shrink-0 whitespace-nowrap text-[11px] text-ink-muted sm:text-sm">
               {isReserved ? "Rezervuar" : "E shitur"}
             </span>
           )}
