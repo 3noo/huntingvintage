@@ -17,11 +17,7 @@ import {
 } from "lucide-react";
 import type { OrderWithItems } from "@/types";
 import { useCart } from "@/context/CartContext";
-import {
-  FREE_SHIPPING_THRESHOLD_ALL,
-  formatPriceAll,
-  getDiscountPercent,
-} from "@/lib/format";
+import { formatPriceAll, getDiscountPercent } from "@/lib/format";
 
 const ALBANIAN_CITIES = [
   "Tirana",
@@ -66,17 +62,6 @@ export function CheckoutClient() {
     null
   );
   const [copiedCode, setCopiedCode] = useState(false);
-
-  const remainingForFreeShipping = Math.max(
-    0,
-    FREE_SHIPPING_THRESHOLD_ALL - totalAll
-  );
-  const freeShippingProgress = Math.min(
-    100,
-    Math.round((totalAll / FREE_SHIPPING_THRESHOLD_ALL) * 100)
-  );
-  const freeShippingUnlocked =
-    items.length > 0 && remainingForFreeShipping === 0;
 
   const handleCopyCode = async (code: string) => {
     try {
@@ -639,43 +624,6 @@ export function CheckoutClient() {
               {items.length === 1 ? "piece" : "pieces"}
             </p>
 
-            {/* Free Delivery Progress Bar */}
-            <div className="mt-5 border border-hairline bg-canvas p-4">
-              <div className="flex items-center gap-2 text-sm">
-                {freeShippingUnlocked ? (
-                  <>
-                    <Check
-                      className="h-4 w-4 shrink-0 text-forest"
-                      aria-hidden="true"
-                    />
-                    <span className="font-medium text-forest">
-                      Free Delivery across Albania unlocked
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <Truck
-                      className="h-4 w-4 shrink-0 text-ink-muted"
-                      aria-hidden="true"
-                    />
-                    <span className="text-ink-muted">
-                      Add{" "}
-                      <strong className="font-semibold tabular-nums text-ink">
-                        {formatPriceAll(remainingForFreeShipping)}
-                      </strong>{" "}
-                      more for Free Delivery across Albania
-                    </span>
-                  </>
-                )}
-              </div>
-              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-surface">
-                <div
-                  className="h-full rounded-full bg-forest transition-[width] duration-300 ease-out"
-                  style={{ width: `${freeShippingProgress}%` }}
-                />
-              </div>
-            </div>
-
             <ul className="mt-6 divide-y divide-hairline">
               {items.map((item) => {
                 const discountPct = getDiscountPercent(
@@ -758,7 +706,7 @@ export function CheckoutClient() {
               <div className="flex justify-between text-ink-muted">
                 <span>Delivery across Albania</span>
                 <span className="font-medium text-ink">
-                  {freeShippingUnlocked ? "Free" : "Standard local courier"}
+                  Local courier (24–48h)
                 </span>
               </div>
               <div className="flex justify-between text-ink-muted">

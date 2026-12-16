@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, ShoppingBag, X } from "lucide-react";
 import { useCart } from "@/context/CartContext";
-import { FREE_SHIPPING_THRESHOLD_ALL, formatPriceAll } from "@/lib/format";
 
 const DROP_BAR_KEY = "hunting_vintage_drop_bar_dismissed_v1";
 
@@ -71,10 +70,7 @@ export function Navbar() {
           <div className="mx-auto flex max-w-[1360px] items-center justify-between gap-3 px-4 py-2 text-sm sm:px-8">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[#F4F1EC]/90">
               <span>
-                Free delivery across Albania over{" "}
-                <strong className="font-semibold tabular-nums text-card">
-                  {formatPriceAll(FREE_SHIPPING_THRESHOLD_ALL)}
-                </strong>
+                1-of-1 vintage pieces · Cash on delivery across Albania
               </span>
               <span
                 className="hidden text-[#F4F1EC]/35 sm:inline"

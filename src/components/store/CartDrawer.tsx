@@ -4,17 +4,14 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  Check,
   Plus,
   ShoppingBag,
   Trash2,
-  Truck,
   X,
 } from "lucide-react";
 import type { Product } from "@/types";
 import { useCart } from "@/context/CartContext";
 import {
-  FREE_SHIPPING_THRESHOLD_ALL,
   formatPriceAll,
   getDiscountPercent,
   isOnSale,
@@ -40,19 +37,13 @@ function getOutfitSlot(category: string): OutfitSlot {
 
 function getPairingLabel(
   slot: OutfitSlot,
-  isComplementary: boolean,
-  unlocksFreeDelivery: boolean
+  isComplementary: boolean
 ): string {
-  const base = !isComplementary
-    ? "More from the archive"
-    : slot === "lower"
-    ? "Pair with bottoms"
-    : slot === "upper"
-    ? "Pair with a top"
-    : slot === "outerwear"
-    ? "Add outerwear"
-    : "Add accessory";
-  return unlocksFreeDelivery ? `${base} · Free Delivery` : base;
+  if (!isComplementary) return "More from the archive";
+  if (slot === "lower") return "Pair with bottoms";
+  if (slot === "upper") return "Pair with a top";
+  if (slot === "outerwear") return "Add outerwear";
+  return "Add accessory";
 }
 
 interface RecommendedPiece {
@@ -103,18 +94,7 @@ export function CartDrawer() {
     };
   }, [isOpen, loadedCatalog]);
 
-  const remainingForFreeShipping = Math.max(
-    0,
-    FREE_SHIPPING_THRESHOLD_ALL - totalAll
-  );
-  const freeShippingProgress = Math.min(
-    100,
-    Math.round((totalAll / FREE_SHIPPING_THRESHOLD_ALL) * 100)
-  );
-  const freeShippingUnlocked =
-    items.length > 0 && remainingForFreeShipping === 0;
-
-  // Pick up to 2 complementary 1-of-1 pieces by outfit slot + Free Delivery threshold
+  // Pick up to 2 complementary 1-of-1 pieces by outfit slot (discounted first, then newest)
   const upsellPieces = useMemo<RecommendedPiece[]>(() => {
     if (catalog.length === 0 || items.length === 0) return [];
     const inBagIds = new Set(items.map((item) => item.id));
@@ -158,21 +138,6 @@ export function CartDrawer() {
       const prioDiff = getPriority(slotA) - getPriority(slotB);
       if (prioDiff !== 0) return prioDiff;
 
-      if (remainingForFreeShipping > 0) {
-        const aUnlocks = a.price_all >= remainingForFreeShipping;
-        const bUnlocks = b.price_all >= remainingForFreeShipping;
-        if (aUnlocks !== bUnlocks) return aUnlocks ? -1 : 1;
-
-        if (aUnlocks && bUnlocks) {
-          const gapA = a.price_all - remainingForFreeShipping;
-          const gapB = b.price_all - remainingForFreeShipping;
-          if (gapA !== gapB) return gapA - gapB;
-        } else {
-          // Neither unlocks alone — prefer the higher-value piece that gets closer
-          if (b.price_all !== a.price_all) return b.price_all - a.price_all;
-        }
-      }
-
       const saleDiff = Number(isOnSale(b)) - Number(isOnSale(a));
       if (saleDiff !== 0) return saleDiff;
 
@@ -184,15 +149,12 @@ export function CartDrawer() {
     return sorted.slice(0, 2).map((product) => {
       const slot = getOutfitSlot(product.category);
       const isComplementary = !bagSlots.has(slot);
-      const unlocksFreeDelivery =
-        remainingForFreeShipping > 0 &&
-        product.price_all >= remainingForFreeShipping;
       return {
         product,
-        reason: getPairingLabel(slot, isComplementary, unlocksFreeDelivery),
+        reason: getPairingLabel(slot, isComplementary),
       };
     });
-  }, [catalog, items, remainingForFreeShipping]);
+  }, [catalog, items]);
 
   if (!isOpen) return null;
 
@@ -233,45 +195,6 @@ export function CartDrawer() {
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-
-        {/* Free Delivery Progress Bar */}
-        {items.length > 0 && (
-          <div className="border-b border-hairline bg-card px-6 py-3.5">
-            <div className="flex items-center gap-2 text-sm">
-              {freeShippingUnlocked ? (
-                <>
-                  <Check
-                    className="h-4 w-4 shrink-0 text-forest"
-                    aria-hidden="true"
-                  />
-                  <span className="font-medium text-forest">
-                    Free Delivery across Albania unlocked
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Truck
-                    className="h-4 w-4 shrink-0 text-ink-muted"
-                    aria-hidden="true"
-                  />
-                  <span className="text-ink-muted">
-                    Add{" "}
-                    <strong className="font-semibold tabular-nums text-ink">
-                      {formatPriceAll(remainingForFreeShipping)}
-                    </strong>{" "}
-                    more for Free Delivery across Albania
-                  </span>
-                </>
-              )}
-            </div>
-            <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-surface">
-              <div
-                className="h-full rounded-full bg-forest transition-[width] duration-300 ease-out"
-                style={{ width: `${freeShippingProgress}%` }}
-              />
-            </div>
-          </div>
-        )}
 
         {/* Items List + Complete the Fit Upsell */}
         <div className="flex-1 overflow-y-auto px-6 py-5">
