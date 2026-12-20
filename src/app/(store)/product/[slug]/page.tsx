@@ -51,7 +51,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           <Reveal>
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end sm:gap-4">
               <h2 className="font-serif text-[1.65rem] font-normal leading-tight text-ink sm:text-[1.85rem] md:text-[2.25rem]">
-                More from the archive
+                You May Also Like
               </h2>
               <Link
                 href="/shop"

@@ -14,8 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   const allAvailable = await listProducts({ status: "available", sort: "newest" });
 
-  // Active Archive Offers & 1+1 Duo Drops
-  const hasAvailableBundles = allAvailable.some((p) => p.is_bundle);
+  // Active On Sale / Offers
   const offerPieces = allAvailable
     .filter((p) => p.is_bundle || isOnSale(p))
     .sort((a, b) => Number(b.is_bundle) - Number(a.is_bundle))
@@ -38,7 +37,7 @@ export default async function HomePage() {
     <div>
       <HomeHero />
 
-      {/* Archive Offers & 1+1 Drops Strip */}
+      {/* On Sale Strip */}
       {offerPieces.length > 0 && (
         <section className="border-b border-hairline bg-card">
           <div className="mx-auto max-w-[1360px] px-4 py-14 sm:px-8 sm:py-20 md:py-24">
@@ -46,30 +45,19 @@ export default async function HomePage() {
               <div className="flex flex-col justify-between gap-3 border-b border-hairline pb-5 sm:flex-row sm:items-end sm:gap-4 sm:pb-6">
                 <div>
                   <h2 className="font-serif text-[1.65rem] font-normal leading-tight text-ink sm:text-[1.85rem] md:text-[2.35rem]">
-                    {hasAvailableBundles
-                      ? "Archive Offers & 1+1 Drops"
-                      : "Archive Offers"}
+                    On Sale
                   </h2>
                   <p className="mt-1.5 max-w-[52ch] text-sm text-ink-muted sm:mt-2 sm:text-base">
-                    {hasAvailableBundles
-                      ? "Limited markdowns and two-piece 1+1 duo sets from the studio. Once claimed, they do not restock."
-                      : "Limited markdowns on curated pieces from the studio. Once claimed, they do not restock."}
+                    Limited markdowns on hand-picked vintage pieces from our
+                    studio.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-4 sm:gap-5">
-                  {hasAvailableBundles && (
-                    <Link
-                      href="/shop?bundle=true"
-                      className="text-sm font-medium text-forest underline decoration-[#223F30]/45 underline-offset-4 transition-colors duration-150 hover:decoration-forest sm:text-base"
-                    >
-                      1+1 Drops
-                    </Link>
-                  )}
                   <Link
                     href="/shop?onSale=true"
                     className="inline-flex items-center gap-1.5 text-sm font-medium text-ink underline decoration-hairline underline-offset-4 transition-colors duration-150 hover:text-forest hover:decoration-forest sm:text-base"
                   >
-                    <span>Shop all offers</span>
+                    <span>View all offers</span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </div>
@@ -87,13 +75,13 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* Selected Archive Pieces Strip */}
+      {/* New In Strip */}
       <section className="mx-auto max-w-[1360px] px-4 py-14 sm:px-8 sm:py-20 md:py-28">
         <Reveal>
           <div className="flex flex-col justify-between gap-3 border-b border-hairline pb-5 sm:flex-row sm:items-end sm:gap-4 sm:pb-6">
             <div>
               <h2 className="font-serif text-[1.65rem] font-normal leading-tight text-ink sm:text-[1.85rem] md:text-[2.35rem]">
-                Selected archive pieces
+                New In
               </h2>
               <p className="mt-1.5 max-w-[52ch] text-sm text-ink-muted sm:mt-2 sm:text-base">
                 Available right now in our studio, shipping across Albania.
@@ -123,7 +111,7 @@ export default async function HomePage() {
               Fresh vintage drops arriving soon
             </p>
             <p className="mt-2 text-base text-ink-muted">
-              Check the full archive or follow @huntingvintagealb for the next
+              Check the full shop or follow @huntingvintagealb for the next
               release.
             </p>
           </div>

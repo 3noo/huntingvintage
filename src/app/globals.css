@@ -28,7 +28,7 @@
   body {
     background-color: var(--bg-canvas);
     color: var(--ink-primary);
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   h1,
@@ -129,6 +129,38 @@
   animation: drawerCardIn 460ms var(--ease-editorial) both;
 }
 
+/* Tactile bag count pop when adding a piece */
+@keyframes bagPop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-bag-pop {
+  display: inline-block;
+  animation: bagPop 340ms var(--ease-editorial) both;
+}
+
+/* Product gallery cross-fade & lightbox subtle reveal */
+@keyframes galleryFade {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-gallery-fade {
+  animation: galleryFade 380ms var(--ease-editorial) both;
+}
+
 /* Scroll-reveal utility (used by Reveal.tsx) */
 .reveal-base {
   transition: opacity 560ms var(--ease-editorial),
@@ -155,7 +187,9 @@
   .animate-editorial-in-delay,
   .animate-editorial-in-cta,
   .animate-drawer-item,
-  .animate-drawer-card {
+  .animate-drawer-card,
+  .animate-bag-pop,
+  .animate-gallery-fade {
     animation: none;
     opacity: 1;
     transform: none;

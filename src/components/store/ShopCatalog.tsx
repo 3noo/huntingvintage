@@ -1,15 +1,25 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Check, ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { PRODUCT_CATEGORIES, PRODUCT_SIZES, type Product } from "@/types";
 import { getDiscountPercent, isOnSale } from "@/lib/format";
+import { useCart } from "@/context/CartContext";
 import { ProductCard } from "@/components/store/ProductCard";
 import { Reveal } from "@/components/store/Reveal";
 
 type AvailabilityMode = "available" | "all" | "unavailable";
 type SortMode = "newest" | "price_asc" | "price_desc" | "discount";
+type DesktopCols = 2 | 3 | 4;
+type MobileCols = 1 | 2;
 
 interface ShopCatalogProps {
   initialProducts: Product[];
@@ -21,6 +31,24 @@ interface ShopCatalogProps {
   initialSearch?: string;
   initialSort?: SortMode;
 }
+
+interface RailEntry {
+  key: string;
+  num: string;
+  label: string;
+  shortLabel: string;
+  count: number;
+  active: boolean;
+  accent?: "sale" | "bundle";
+  onClick: () => void;
+}
+
+const SORT_OPTIONS: { value: SortMode; label: string }[] = [
+  { value: "newest", label: "Newest" },
+  { value: "price_asc", label: "Price: Low–High" },
+  { value: "price_desc", label: "Price: High–Low" },
+  { value: "discount", label: "Biggest Discount" },
+];
 
 export function ShopCatalog({
   initialProducts,
@@ -35,6 +63,7 @@ export function ShopCatalog({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { isOpen: cartOpen } = useCart();
 
   const [availability, setAvailability] =
     useState<AvailabilityMode>(initialAvailability);
@@ -45,12 +74,17 @@ export function ShopCatalog({
   const [bundlesOnly, setBundlesOnly] = useState<boolean>(initialBundle);
   const [sort, setSort] = useState<SortMode>(initialSort);
 
+  const [desktopCols, setDesktopCols] = useState<DesktopCols>(3);
+  const [mobileCols, setMobileCols] = useState<MobileCols>(2);
+
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
+  const [categorySheetOpen, setCategorySheetOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(
     Boolean(initialSearch)
   );
+  const mobileSearchInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Sync from external URL navigation (e.g. clicking "On Sale" or "1+1 Drops" in Navbar while on /shop)
+  // Sync from external URL navigation (e.g. clicking "On Sale" in Navbar while on /shop)
   useEffect(() => {
     const paramCat = searchParams.get("category") ?? "";
     const paramSize = searchParams.get("size") ?? "";
@@ -83,20 +117,33 @@ export function ShopCatalog({
     if (paramQ) setMobileSearchOpen(true);
   }, [searchParams]);
 
-  // Escape key & scroll lock for slide-in Filter Drawer
+  // Escape key & body scroll lock while Filter Drawer or Category Sheet is open
   useEffect(() => {
-    if (!filterDrawerOpen) return;
+    if (!filterDrawerOpen && !categorySheetOpen) return;
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setFilterDrawerOpen(false);
+      if (e.key === "Escape") {
+        setFilterDrawerOpen(false);
+        setCategorySheetOpen(false);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
       document.body.style.overflow = originalOverflow;
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, [filterDrawerOpen]);
+  }, [filterDrawerOpen, categorySheetOpen]);
+
+  // Auto-focus mobile search input when opened from the floating bottom bar
+  useEffect(() => {
+    if (mobileSearchOpen) {
+      const timer = setTimeout(() => {
+        mobileSearchInputRef.current?.focus();
+      }, 60);
+      return () => clearTimeout(timer);
+    }
+  }, [mobileSearchOpen]);
 
   const syncUrlParams = (next: {
     category?: string;
@@ -134,21 +181,43 @@ export function ShopCatalog({
     const availableItems = initialProducts.filter(
       (p) => p.status === "available"
     );
+    const scopedItems = initialProducts.filter((p) => {
+      if (availability === "available") return p.status === "available";
+      if (availability === "unavailable") return p.status !== "available";
+      return true;
+    });
+
+    const byCategory: Record<string, number> = {};
+    for (const cat of PRODUCT_CATEGORIES) {
+      byCategory[cat.value] = scopedItems.filter(
+        (p) => p.category === cat.value
+      ).length;
+    }
+
     const available = availableItems.length;
     const unavailable = initialProducts.length - available;
     const onSale = availableItems.filter((p) => isOnSale(p)).length;
+    const scopedOnSale = scopedItems.filter((p) => isOnSale(p)).length;
+    const totalOnSale = initialProducts.filter((p) => isOnSale(p)).length;
     const bundles = availableItems.filter((p) => p.is_bundle).length;
+    const scopedBundles = scopedItems.filter((p) => p.is_bundle).length;
     const totalBundles = initialProducts.filter((p) => p.is_bundle).length;
     return {
       available,
       all: initialProducts.length,
       unavailable,
+      scopedTotal: scopedItems.length,
+      byCategory,
       onSale,
+      scopedOnSale,
+      totalOnSale,
       bundles,
+      scopedBundles,
       totalBundles,
     };
-  }, [initialProducts]);
+  }, [initialProducts, availability]);
 
+  const showOnSaleFilter = counts.totalOnSale > 0;
   const showBundleFilter = counts.totalBundles > 0;
 
   const filteredProducts = useMemo(() => {
@@ -225,12 +294,12 @@ export function ShopCatalog({
     sort,
   ]);
 
-  // Count active non-default drawer filters for the Filters button badge
   const activeDrawerFilterCount =
     (size ? 1 : 0) +
     (availability !== "available" ? 1 : 0) +
     (onSaleOnly ? 1 : 0) +
-    (bundlesOnly ? 1 : 0);
+    (bundlesOnly ? 1 : 0) +
+    (sort !== "newest" ? 1 : 0);
 
   const hasAnyActiveFilter =
     Boolean(category) ||
@@ -300,7 +369,71 @@ export function ShopCatalog({
     router.replace(pathname, { scroll: false });
   };
 
-  // Active non-default dismiss chips for Utility Bar
+  // Build numbered Zara vertical category index dynamically
+  const railEntries: RailEntry[] = [];
+  let seq = 1;
+  const padNum = (n: number) => String(n).padStart(2, "0");
+
+  railEntries.push({
+    key: "all",
+    num: padNum(seq++),
+    label: "View All",
+    shortLabel: "All",
+    count: counts.scopedTotal,
+    active: isAllTabActive,
+    onClick: handleSelectAllTab,
+  });
+
+  for (const cat of PRODUCT_CATEGORIES) {
+    railEntries.push({
+      key: cat.value,
+      num: padNum(seq++),
+      label: cat.label,
+      shortLabel: cat.label,
+      count: counts.byCategory[cat.value] ?? 0,
+      active: category === cat.value,
+      onClick: () => handleSelectCategory(cat.value),
+    });
+  }
+
+  if (showOnSaleFilter) {
+    railEntries.push({
+      key: "on-sale",
+      num: padNum(seq++),
+      label: "On Sale",
+      shortLabel: "On Sale",
+      count: counts.scopedOnSale,
+      active: onSaleOnly,
+      accent: "sale",
+      onClick: handleToggleOnSale,
+    });
+  }
+
+  if (showBundleFilter) {
+    railEntries.push({
+      key: "bundles",
+      num: padNum(seq++),
+      label: "1+1 Drops",
+      shortLabel: "1+1 Drops",
+      count: counts.scopedBundles,
+      active: bundlesOnly,
+      accent: "bundle",
+      onClick: handleToggleBundles,
+    });
+  }
+
+  // Active rail entry for the floating mobile thumb bar & minimal mobile status line
+  const activeRailEntry =
+    railEntries.find((e) => e.active && e.key !== "all") ?? railEntries[0];
+  const mobileHeadingLabel = category
+    ? category
+    : bundlesOnly
+    ? "1+1 Drops"
+    : onSaleOnly
+    ? "On Sale"
+    : "All Pieces";
+
+  // Active non-default dismiss chips
   const activeChips: { key: string; label: string; onClear: () => void }[] = [];
   if (size) {
     activeChips.push({
@@ -312,7 +445,7 @@ export function ShopCatalog({
   if (availability !== "available") {
     activeChips.push({
       key: "availability",
-      label: availability === "all" ? "All archive" : "Reserved & sold",
+      label: availability === "all" ? "All pieces" : "Reserved & sold",
       onClear: () => handleSelectAvailability("available"),
     });
   }
@@ -344,288 +477,536 @@ export function ShopCatalog({
     });
   }
 
+  const gridColsClass = [
+    mobileCols === 1 ? "grid-cols-1" : "grid-cols-2",
+    desktopCols === 2
+      ? "lg:grid-cols-2"
+      : desktopCols === 4
+      ? "lg:grid-cols-4"
+      : "lg:grid-cols-3",
+  ].join(" ");
+
+  const hideFloatingBar = categorySheetOpen || filterDrawerOpen || cartOpen;
+
+  const handleMobileSearchToggle = () => {
+    setMobileSearchOpen((prev) => {
+      const next = !prev;
+      if (next && typeof window !== "undefined" && window.scrollY > 120) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      return next;
+    });
+  };
+
   return (
     <div>
-      {/* ROW 1 — Single-Line Underlined Editorial Tabs */}
-      <nav
-        aria-label="Archive categories and drops"
-        className="border-b border-hairline"
-      >
-        <div className="no-scrollbar -mx-4 flex items-center gap-6 overflow-x-auto px-4 sm:mx-0 sm:gap-7 sm:px-0">
-          <button
-            type="button"
-            onClick={handleSelectAllTab}
-            className={[
-              "-mb-px shrink-0 whitespace-nowrap border-b-2 pb-3.5 pt-1 text-sm transition-colors duration-150",
-              isAllTabActive
-                ? "border-ink font-medium text-ink"
-                : "border-transparent text-ink-muted hover:text-ink",
-            ].join(" ")}
-          >
-            All
-          </button>
+      {/* MOBILE (< lg): Ultra-Clean Quiet Status Line + Expandable Search Only */}
+      <div className="lg:hidden">
+        <div className="flex items-center justify-between gap-2 pb-3">
+          <p className="text-[11px] font-medium uppercase tracking-[0.16em] tabular-nums text-ink-muted">
+            <span className="text-ink">{mobileHeadingLabel}</span>
+            <span className="mx-2 opacity-50">·</span>
+            <span>{filteredProducts.length}</span>
+          </p>
 
-          {PRODUCT_CATEGORIES.map((cat) => {
-            const active = category === cat.value;
-            return (
-              <button
-                key={cat.value}
-                type="button"
-                onClick={() => handleSelectCategory(cat.value)}
-                className={[
-                  "-mb-px shrink-0 whitespace-nowrap border-b-2 pb-3.5 pt-1 text-sm transition-colors duration-150",
-                  active
-                    ? "border-ink font-medium text-ink"
-                    : "border-transparent text-ink-muted hover:text-ink",
-                ].join(" ")}
-              >
-                {cat.label}
-              </button>
-            );
-          })}
-
-          <span
-            className="mb-3 h-3.5 w-px shrink-0 bg-hairline"
-            aria-hidden="true"
-          />
-
-          <button
-            type="button"
-            aria-pressed={onSaleOnly}
-            onClick={handleToggleOnSale}
-            className={[
-              "-mb-px shrink-0 whitespace-nowrap border-b-2 pb-3.5 pt-1 text-sm tabular-nums transition-colors duration-150",
-              onSaleOnly
-                ? "border-[#8B2E24] font-medium text-[#8B2E24]"
-                : "border-transparent text-[#8B2E24]/80 hover:text-[#8B2E24]",
-            ].join(" ")}
-          >
-            On Sale{" "}
-            <span className="text-xs opacity-75">({counts.onSale})</span>
-          </button>
-
-          {showBundleFilter && (
+          {hasAnyActiveFilter && (
             <button
               type="button"
-              aria-pressed={bundlesOnly}
-              onClick={handleToggleBundles}
-              className={[
-                "-mb-px shrink-0 whitespace-nowrap border-b-2 pb-3.5 pt-1 text-sm tabular-nums transition-colors duration-150",
-                bundlesOnly
-                  ? "border-forest font-medium text-forest"
-                  : "border-transparent text-[#223F30]/80 hover:text-forest",
-              ].join(" ")}
+              onClick={resetAllFilters}
+              className="text-[10px] font-medium uppercase tracking-[0.14em] text-ink-muted underline decoration-hairline underline-offset-4 hover:text-ink"
             >
-              1+1 Drops{" "}
-              <span className="text-xs opacity-75">({counts.bundles})</span>
+              Clear all
             </button>
           )}
         </div>
-      </nav>
 
-      {/* ROW 2 — Single-Line Minimal Utility Bar */}
-      <div className="border-b border-hairline py-3.5">
-        <div className="flex items-center justify-between gap-3">
-          {/* Left: Quiet count + desktop active filter dismiss tags */}
-          <div className="flex min-w-0 items-center gap-3">
-            <p className="shrink-0 whitespace-nowrap text-xs tabular-nums text-ink-muted">
-              {filteredProducts.length}{" "}
-              {filteredProducts.length === 1 ? "piece" : "pieces"}
-            </p>
-
-            {activeChips.length > 0 && (
-              <div className="hidden flex-wrap items-center gap-1.5 md:flex">
-                <span className="h-3 w-px bg-hairline" aria-hidden="true" />
-                {activeChips.map((chip) => (
-                  <button
-                    key={chip.key}
-                    type="button"
-                    onClick={chip.onClear}
-                    className="inline-flex items-center gap-1.5 border border-hairline bg-card px-2.5 py-1 text-xs text-ink transition-colors duration-150 hover:border-ink"
-                  >
-                    <span>{chip.label}</span>
-                    <X className="h-3 w-3 text-ink-muted" aria-hidden="true" />
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={resetAllFilters}
-                  className="ml-1 text-xs font-medium text-ink-muted underline decoration-hairline underline-offset-4 transition-colors duration-150 hover:text-ink"
-                >
-                  Clear all
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Right: Minimal Search, Filters drawer trigger, architectural Sort */}
-          <div className="flex shrink-0 items-center gap-4 sm:gap-5">
-            {/* Desktop Minimal Search */}
-            <div className="relative hidden sm:block sm:w-44 lg:w-52">
-              <Search
-                className="pointer-events-none absolute left-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => handleSearchChange(e.target.value)}
-                placeholder="Search archive..."
-                aria-label="Search vintage pieces"
-                className="w-full border-b border-hairline bg-transparent py-1 pl-5 pr-5 text-xs text-ink placeholder:text-[#5B5750]/70 transition-colors duration-150 focus:border-ink focus:outline-none"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => handleSearchChange("")}
-                  className="absolute right-0 top-1/2 -translate-y-1/2 p-0.5 text-ink-muted hover:text-ink"
-                  aria-label="Clear search"
-                >
-                  <X className="h-3 w-3" aria-hidden="true" />
-                </button>
-              )}
-            </div>
-
-            {/* Mobile Search Toggle */}
-            <button
-              type="button"
-              onClick={() => setMobileSearchOpen((prev) => !prev)}
-              className={[
-                "inline-flex items-center gap-1.5 py-1 text-xs font-medium transition-colors duration-150 sm:hidden",
-                mobileSearchOpen || search
-                  ? "text-ink"
-                  : "text-ink-muted hover:text-ink",
-              ].join(" ")}
-              aria-label="Toggle search"
-              aria-expanded={mobileSearchOpen}
-            >
-              <Search className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-
-            {/* Filters Drawer Button */}
-            <button
-              type="button"
-              onClick={() => setFilterDrawerOpen(true)}
-              className="inline-flex items-center gap-2 py-1 text-xs font-medium text-ink transition-opacity duration-150 hover:opacity-70"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Filters</span>
-              {activeDrawerFilterCount > 0 && (
-                <span className="inline-flex h-4 min-w-4 items-center justify-center bg-ink px-1 text-[10px] font-medium tabular-nums text-card">
-                  {activeDrawerFilterCount}
-                </span>
-              )}
-            </button>
-
-            <span className="h-3.5 w-px bg-hairline" aria-hidden="true" />
-
-            {/* Minimal Sort Selector */}
-            <div className="relative inline-flex items-center">
-              <label htmlFor="shop-sort" className="sr-only">
-                Sort pieces
-              </label>
-              <select
-                id="shop-sort"
-                value={sort}
-                onChange={(e) => handleSortChange(e.target.value as SortMode)}
-                aria-label="Sort pieces"
-                className="cursor-pointer appearance-none bg-transparent py-1 pr-4 text-xs font-medium text-ink focus:outline-none"
-              >
-                <option value="newest">Newest</option>
-                <option value="price_asc">Price: Low–High</option>
-                <option value="price_desc">Price: High–Low</option>
-                <option value="discount">Biggest Discount</option>
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-0 h-3.5 w-3.5 text-ink-muted"
-                aria-hidden="true"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Mobile Expandable Search Input */}
+        {/* Clean Expandable Search Bar (only when toggled from bottom thumb bar) */}
         {mobileSearchOpen && (
-          <div className="relative mt-3 sm:hidden">
+          <div className="relative mb-3 border-b border-[#141311]/45 pb-1.5">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
+              className="pointer-events-none absolute left-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
               aria-hidden="true"
             />
             <input
+              ref={mobileSearchInputRef}
               type="search"
               value={search}
               onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder="Search pieces, brands, era..."
+              placeholder="SEARCH..."
               aria-label="Search vintage pieces"
-              className="w-full rounded-none border border-hairline bg-card py-2 pl-9 pr-9 text-sm text-ink placeholder:text-[#5B5750]/70 focus:border-ink focus:outline-none"
+              className="w-full rounded-none bg-transparent py-1 pl-6 pr-8 text-[11px] uppercase tracking-[0.14em] text-ink placeholder:text-[#5B5750]/70 focus:outline-none"
             />
-            {search && (
-              <button
-                type="button"
-                onClick={() => handleSearchChange("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink"
-                aria-label="Clear search"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (search) {
+                  handleSearchChange("");
+                } else {
+                  setMobileSearchOpen(false);
+                }
+              }}
+              className="absolute right-0 top-1/2 -translate-y-1/2 p-1 text-ink-muted hover:text-ink"
+              aria-label={search ? "Clear search" : "Close search"}
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
           </div>
         )}
 
-        {/* Mobile Active Filter Dismiss Chips (only when active) */}
+        {/* Active Filter Dismiss Chips (only when non-default filters are active) */}
         {activeChips.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 md:hidden">
+          <div className="mb-3 flex flex-wrap items-center gap-1.5">
             {activeChips.map((chip) => (
               <button
                 key={chip.key}
                 type="button"
                 onClick={chip.onClear}
-                className="inline-flex items-center gap-1.5 border border-hairline bg-card px-2.5 py-1 text-xs text-ink"
+                className="inline-flex items-center gap-1.5 border border-hairline bg-card px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] text-ink"
               >
                 <span>{chip.label}</span>
                 <X className="h-3 w-3 text-ink-muted" aria-hidden="true" />
               </button>
             ))}
-            <button
-              type="button"
-              onClick={resetAllFilters}
-              className="ml-1 text-xs font-medium text-ink-muted underline decoration-hairline underline-offset-4"
-            >
-              Clear all
-            </button>
           </div>
         )}
       </div>
 
-      {/* 2-Column Mobile Product Grid */}
-      {filteredProducts.length > 0 ? (
-        <div className="mt-7 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-10 sm:gap-x-5 sm:gap-y-8 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredProducts.map((product, idx) => (
-            <Reveal key={product.id} delayMs={(idx % 4) * 55}>
-              <ProductCard product={product} />
-            </Reveal>
-          ))}
-        </div>
-      ) : (
-        <div className="mt-10 border border-hairline bg-card px-6 py-14 text-center sm:mt-12 sm:py-16">
-          <p className="font-serif text-2xl text-ink">
-            No matching pieces found
-          </p>
-          <p className="mx-auto mt-2 max-w-[44ch] text-sm text-ink-muted sm:text-base">
-            Try clearing a filter or switching availability to view the full
-            archive.
-          </p>
-          {hasAnyActiveFilter && (
-            <button
-              type="button"
-              onClick={resetAllFilters}
-              className="mt-6 bg-forest px-6 py-3 text-xs font-medium uppercase tracking-[0.14em] text-card transition-colors duration-150 hover:bg-forest-hover"
+      {/* DESKTOP 2-COLUMN SPLIT (Left Sticky Zara Rail + Right Wide Gallery — Untouched) */}
+      <div className="flex items-start lg:gap-10 xl:gap-12">
+        {/* Left Sticky Rail (lg+) */}
+        <aside
+          aria-label="Archive navigation and display controls"
+          className="sticky top-24 hidden h-[calc(100vh-7.5rem)] w-[200px] shrink-0 flex-col justify-between pb-6 lg:flex xl:w-[220px]"
+        >
+          <div>
+            {/* Top block: Numbered Vertical Category Index */}
+            <nav aria-label="Archive categories">
+              <ul className="space-y-0.5">
+                {railEntries.map((entry) => (
+                  <li key={entry.key}>
+                    <button
+                      type="button"
+                      onClick={entry.onClick}
+                      className={[
+                        "group flex w-full items-center gap-2 text-left text-[11px] uppercase leading-7 tracking-[0.14em] tabular-nums transition-colors duration-150",
+                        entry.active
+                          ? entry.accent === "sale"
+                            ? "font-semibold text-[#8B2E24]"
+                            : entry.accent === "bundle"
+                            ? "font-semibold text-forest"
+                            : "font-semibold text-ink"
+                          : "text-ink-muted hover:text-ink",
+                      ].join(" ")}
+                    >
+                      <span className="opacity-65">|{entry.num}|</span>
+                      <span>{entry.label}</span>
+                      {entry.accent === "sale" && entry.active && (
+                        <span
+                          className="ml-auto h-1.5 w-1.5 rounded-full bg-[#8B2E24]"
+                          aria-hidden="true"
+                        />
+                      )}
+                      {entry.accent === "bundle" && entry.active && (
+                        <span
+                          className="ml-auto h-1.5 w-1.5 rounded-full bg-forest"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            {/* Mid block: Minimal FILTERS trigger */}
+            <div className="mt-6 border-t border-hairline pt-5">
+              <button
+                type="button"
+                onClick={() => setFilterDrawerOpen(true)}
+                className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.16em] text-ink transition-opacity duration-150 hover:opacity-65"
+              >
+                <SlidersHorizontal
+                  className="h-3.5 w-3.5"
+                  aria-hidden="true"
+                />
+                <span>Filters</span>
+                {activeDrawerFilterCount > 0 && (
+                  <span className="tabular-nums text-ink-muted">
+                    ({activeDrawerFilterCount})
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Bottom block: Pinned VIEW 2 3 4 Grid-Density Switcher */}
+          <div className="border-t border-hairline pt-4">
+            <p className="mb-2 text-[10px] uppercase tracking-[0.18em] text-ink-muted">
+              View
+            </p>
+            <div
+              className="flex items-center gap-4"
+              role="group"
+              aria-label="Grid column density"
             >
-              Reset all filters
-            </button>
+              {([2, 3, 4] as const).map((cols) => (
+                <button
+                  key={cols}
+                  type="button"
+                  onClick={() => setDesktopCols(cols)}
+                  aria-pressed={desktopCols === cols}
+                  className={[
+                    "text-[11px] tabular-nums tracking-[0.15em] transition-colors duration-150",
+                    desktopCols === cols
+                      ? "font-bold text-ink underline underline-offset-4"
+                      : "text-ink-muted hover:text-ink",
+                  ].join(" ")}
+                >
+                  {cols}
+                </button>
+              ))}
+            </div>
+          </div>
+        </aside>
+
+        {/* Right Main Gallery Column */}
+        <div className="min-w-0 flex-1">
+          {/* Desktop Minimal Top Utility Strip */}
+          <div className="mb-6 hidden items-center justify-between gap-4 border-b border-hairline pb-3 lg:flex">
+            <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+              <span className="whitespace-nowrap text-[11px] uppercase tracking-[0.14em] tabular-nums text-ink-muted">
+                {filteredProducts.length}{" "}
+                {filteredProducts.length === 1 ? "piece" : "pieces"}
+              </span>
+
+              {activeChips.length > 0 && (
+                <>
+                  <span className="h-3 w-px bg-hairline" aria-hidden="true" />
+                  {activeChips.map((chip) => (
+                    <button
+                      key={chip.key}
+                      type="button"
+                      onClick={chip.onClear}
+                      className="inline-flex items-center gap-1.5 border border-hairline bg-card px-2 py-0.5 text-[10px] uppercase tracking-[0.1em] text-ink transition-colors duration-150 hover:border-ink"
+                    >
+                      <span>{chip.label}</span>
+                      <X
+                        className="h-3 w-3 text-ink-muted"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={resetAllFilters}
+                    className="ml-1 text-[10px] font-medium uppercase tracking-[0.14em] text-ink-muted underline decoration-hairline underline-offset-4 transition-colors duration-150 hover:text-ink"
+                  >
+                    Clear all
+                  </button>
+                </>
+              )}
+            </div>
+
+            <div className="flex shrink-0 items-center gap-6">
+              {/* Thin Bottom-Border Zara Search */}
+              <div className="relative w-48 xl:w-56">
+                <Search
+                  className="pointer-events-none absolute left-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  placeholder="SEARCH"
+                  aria-label="Search vintage pieces"
+                  className="w-full rounded-none border-b border-[#141311]/40 bg-transparent py-1 pl-5 pr-5 text-[11px] uppercase tracking-[0.14em] text-ink placeholder:text-[#5B5750]/70 transition-colors duration-150 focus:border-ink focus:outline-none"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => handleSearchChange("")}
+                    className="absolute right-0 top-1/2 -translate-y-1/2 p-0.5 text-ink-muted hover:text-ink"
+                    aria-label="Clear search"
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              {/* Minimal Uppercase Sort Select */}
+              <div className="relative inline-flex items-center">
+                <label htmlFor="shop-sort-desktop" className="sr-only">
+                  Sort pieces
+                </label>
+                <select
+                  id="shop-sort-desktop"
+                  value={sort}
+                  onChange={(e) => handleSortChange(e.target.value as SortMode)}
+                  aria-label="Sort pieces"
+                  className="cursor-pointer appearance-none bg-transparent py-1 pr-4 text-[11px] font-medium uppercase tracking-[0.14em] text-ink focus:outline-none"
+                >
+                  {SORT_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute right-0 h-3.5 w-3.5 text-ink-muted"
+                  aria-hidden="true"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Spacious Editorial Gallery Grid */}
+          {filteredProducts.length > 0 ? (
+            <div
+              className={[
+                "grid gap-x-3 gap-y-8 pb-2 sm:gap-x-4 sm:gap-y-10 lg:pb-0",
+                gridColsClass,
+              ].join(" ")}
+            >
+              {filteredProducts.map((product, idx) => (
+                <Reveal key={product.id} delayMs={(idx % desktopCols) * 45}>
+                  <ProductCard product={product} />
+                </Reveal>
+              ))}
+            </div>
+          ) : (
+            <div className="mb-2 border border-hairline bg-card px-6 py-16 text-center lg:mb-0">
+              <p className="font-serif text-2xl text-ink">
+                No matching pieces found
+              </p>
+              <p className="mx-auto mt-2 max-w-[44ch] text-sm text-ink-muted">
+                Try clearing a filter or switching availability to view all
+                pieces.
+              </p>
+              {hasAnyActiveFilter && (
+                <button
+                  type="button"
+                  onClick={resetAllFilters}
+                  className="mt-6 bg-forest px-6 py-3 text-xs font-medium uppercase tracking-[0.14em] text-card transition-colors duration-150 hover:bg-forest-hover"
+                >
+                  Reset all filters
+                </button>
+              )}
+            </div>
           )}
         </div>
-      )}
+      </div>
+
+      {/* MOBILE STICKY ZARA APP THUMB BAR (< lg — pins while browsing, parks cleanly above dark Footer) */}
+      <div
+        style={{ bottom: "calc(1rem + env(safe-area-inset-bottom, 0px))" }}
+        className={[
+          "sticky z-30 mx-auto mt-8 transition-[opacity,transform] duration-250 ease-out lg:hidden",
+          hideFloatingBar
+            ? "pointer-events-none translate-y-2 opacity-0"
+            : "pointer-events-auto translate-y-0 opacity-100",
+        ].join(" ")}
+        aria-hidden={hideFloatingBar}
+      >
+        <div
+          role="toolbar"
+          aria-label="Shop archive controls"
+          className="mx-auto flex h-[52px] max-w-[396px] items-center divide-x divide-[#FAF8F4]/15 rounded-none border border-[#FAF8F4]/15 bg-[#141311]/95 text-card shadow-[0_12px_32px_rgba(20,19,17,0.22)] backdrop-blur-md"
+        >
+          {/* Segment 1: Active Category -> Vertical Category Bottom Sheet */}
+          <button
+            type="button"
+            onClick={() => setCategorySheetOpen(true)}
+            aria-expanded={categorySheetOpen}
+            className="flex h-full min-w-0 flex-1 items-center justify-between gap-1.5 px-3.5 text-[12px] font-medium uppercase tracking-[0.12em] tabular-nums text-card transition-colors duration-150 active:bg-[#FAF8F4]/10"
+          >
+            <span className="truncate">
+              <span className="mr-1 text-[#FAF8F4]/60">
+                |{activeRailEntry.num}|
+              </span>
+              <span>{activeRailEntry.shortLabel}</span>
+            </span>
+            <ChevronUp
+              className="h-4 w-4 shrink-0 text-[#FAF8F4]/70"
+              aria-hidden="true"
+            />
+          </button>
+
+          {/* Segment 2: FILTERS -> Silky Slide-In Filter Drawer */}
+          <button
+            type="button"
+            onClick={() => setFilterDrawerOpen(true)}
+            className="flex h-full shrink-0 items-center gap-1.5 px-3.5 text-[12px] font-medium uppercase tracking-[0.12em] text-card transition-colors duration-150 active:bg-[#FAF8F4]/10"
+          >
+            <span>Filters</span>
+            {activeDrawerFilterCount > 0 && (
+              <span className="inline-flex h-4 min-w-4 items-center justify-center bg-card px-1 text-[10px] font-semibold tabular-nums text-ink">
+                {activeDrawerFilterCount}
+              </span>
+            )}
+          </button>
+
+          {/* Segment 3: Search Toggle */}
+          <button
+            type="button"
+            onClick={handleMobileSearchToggle}
+            aria-label="Toggle search"
+            aria-expanded={mobileSearchOpen}
+            className={[
+              "flex h-full w-12 shrink-0 items-center justify-center transition-colors duration-150 active:bg-[#FAF8F4]/10",
+              mobileSearchOpen || search
+                ? "text-card"
+                : "text-[#FAF8F4]/75 hover:text-card",
+            ].join(" ")}
+          >
+            <Search className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          {/* Segment 4: Compact 1 | 2 View Toggle */}
+          <div
+            className="flex h-full shrink-0 items-center px-2.5"
+            role="group"
+            aria-label="Mobile grid view"
+          >
+            <button
+              type="button"
+              onClick={() => setMobileCols(1)}
+              aria-pressed={mobileCols === 1}
+              className={[
+                "px-1.5 py-1 text-[13px] tabular-nums transition-colors duration-150",
+                mobileCols === 1
+                  ? "font-bold text-card underline underline-offset-4"
+                  : "text-[#FAF8F4]/55 hover:text-card",
+              ].join(" ")}
+            >
+              1
+            </button>
+            <span className="text-[11px] text-[#FAF8F4]/30" aria-hidden="true">
+              |
+            </span>
+            <button
+              type="button"
+              onClick={() => setMobileCols(2)}
+              aria-pressed={mobileCols === 2}
+              className={[
+                "px-1.5 py-1 text-[13px] tabular-nums transition-colors duration-150",
+                mobileCols === 2
+                  ? "font-bold text-card underline underline-offset-4"
+                  : "text-[#FAF8F4]/55 hover:text-card",
+              ].join(" ")}
+            >
+              2
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* MOBILE VERTICAL NUMBERED CATEGORY BOTTOM SHEET (< lg, Always Mounted) */}
+      <div
+        className={[
+          "fixed inset-0 z-50 flex items-end transition-[visibility] duration-[420ms] lg:hidden",
+          categorySheetOpen
+            ? "visible pointer-events-auto"
+            : "invisible pointer-events-none",
+        ].join(" ")}
+        role="dialog"
+        aria-modal={categorySheetOpen}
+        aria-hidden={!categorySheetOpen}
+        aria-label="Select archive category"
+      >
+        {/* Backdrop Scrim */}
+        <div
+          className={[
+            "fixed inset-0 bg-[#141311]/45 backdrop-blur-[2px] transition-opacity duration-300 ease-out",
+            categorySheetOpen ? "opacity-100" : "opacity-0",
+          ].join(" ")}
+          onClick={() => setCategorySheetOpen(false)}
+          aria-hidden="true"
+        />
+
+        {/* Silky Slide-Up Vertical Category Sheet */}
+        <div
+          style={{
+            paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom, 0px))",
+          }}
+          className={[
+            "relative z-10 flex max-h-[82dvh] w-full flex-col rounded-none border-t border-hairline bg-canvas text-ink shadow-2xl",
+            "transform-gpu transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]",
+            categorySheetOpen ? "translate-y-0" : "translate-y-full",
+          ].join(" ")}
+        >
+          {/* Sheet Header */}
+          <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
+            <div>
+              <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-ink-muted">
+                Shop
+              </p>
+              <h2 className="mt-0.5 font-serif text-xl font-normal leading-none text-ink">
+                Categories
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCategorySheetOpen(false)}
+              className="inline-flex h-9 w-9 items-center justify-center border border-hairline bg-card text-ink"
+              aria-label="Close categories"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          {/* Vertical Numbered Category Index */}
+          <nav
+            aria-label="Mobile archive categories"
+            className="overflow-y-auto px-5 py-2"
+          >
+            <ul className="divide-y divide-hairline">
+              {railEntries.map((entry) => (
+                <li key={entry.key}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      entry.onClick();
+                      setCategorySheetOpen(false);
+                    }}
+                    className={[
+                      "flex min-h-[48px] w-full items-center justify-between gap-3 py-3 text-left text-xs uppercase tracking-[0.15em] tabular-nums transition-colors duration-150",
+                      entry.active
+                        ? entry.accent === "sale"
+                          ? "font-semibold text-[#8B2E24]"
+                          : entry.accent === "bundle"
+                          ? "font-semibold text-forest"
+                          : "font-semibold text-ink"
+                        : "text-ink-muted active:text-ink",
+                    ].join(" ")}
+                  >
+                    <span className="flex items-center gap-3">
+                      <span className="opacity-60">|{entry.num}|</span>
+                      <span>{entry.label}</span>
+                    </span>
+                    <span className="flex items-center gap-2.5 text-[11px] tabular-nums text-ink-muted">
+                      <span>{entry.count}</span>
+                      {entry.active && (
+                        <span
+                          className={[
+                            "h-1.5 w-1.5 rounded-full",
+                            entry.accent === "sale"
+                              ? "bg-[#8B2E24]"
+                              : entry.accent === "bundle"
+                              ? "bg-forest"
+                              : "bg-ink",
+                          ].join(" ")}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </div>
 
       {/* SILKY SLIDE-IN FILTER DRAWER (Always Mounted) */}
       <div
@@ -662,7 +1043,7 @@ export function ShopCatalog({
           <div className="flex items-start justify-between border-b border-hairline px-6 py-5 sm:px-7 sm:py-6">
             <div>
               <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-ink-muted">
-                Refine Archive
+                Shop
               </p>
               <h2 className="mt-1 font-serif text-[1.5rem] font-normal leading-none tracking-[-0.02em] text-ink">
                 Filters
@@ -680,8 +1061,35 @@ export function ShopCatalog({
 
           {/* Drawer Body */}
           <div className="flex-1 space-y-8 overflow-y-auto px-6 py-6 sm:px-7">
-            {/* Size Grid */}
+            {/* Sort Section */}
             <section>
+              <h3 className="text-[10px] font-medium uppercase tracking-[0.16em] text-ink-muted">
+                Sort By
+              </h3>
+              <div className="mt-3.5 grid grid-cols-2 gap-2">
+                {SORT_OPTIONS.map((opt) => {
+                  const selected = sort === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => handleSortChange(opt.value)}
+                      className={[
+                        "border px-3 py-2.5 text-left text-xs font-medium transition-[background-color,color,border-color] duration-150",
+                        selected
+                          ? "border-ink bg-ink text-card"
+                          : "border-hairline bg-card text-ink hover:border-ink",
+                      ].join(" ")}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Size Grid */}
+            <section className="border-t border-hairline pt-7">
               <div className="flex items-baseline justify-between">
                 <h3 className="text-[10px] font-medium uppercase tracking-[0.16em] text-ink-muted">
                   Size
@@ -749,7 +1157,7 @@ export function ShopCatalog({
                     },
                     {
                       value: "all",
-                      label: "All archive",
+                      label: "All pieces",
                       count: counts.all,
                     },
                     {
@@ -799,76 +1207,80 @@ export function ShopCatalog({
             </section>
 
             {/* Special Drops Toggles */}
-            <section className="border-t border-hairline pt-7">
-              <h3 className="text-[10px] font-medium uppercase tracking-[0.16em] text-ink-muted">
-                Special Drops
-              </h3>
-              <div className="mt-3.5 space-y-2">
-                <button
-                  type="button"
-                  aria-pressed={onSaleOnly}
-                  onClick={handleToggleOnSale}
-                  className={[
-                    "flex w-full items-center justify-between border px-4 py-3 text-sm transition-[border-color,background-color] duration-150",
-                    onSaleOnly
-                      ? "border-[#8B2E24] bg-card font-medium text-[#8B2E24]"
-                      : "border-hairline bg-transparent text-ink hover:border-[#8B2E24]/50",
-                  ].join(" ")}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <span
+            {(showOnSaleFilter || showBundleFilter) && (
+              <section className="border-t border-hairline pt-7">
+                <h3 className="text-[10px] font-medium uppercase tracking-[0.16em] text-ink-muted">
+                  Special Drops
+                </h3>
+                <div className="mt-3.5 space-y-2">
+                  {showOnSaleFilter && (
+                    <button
+                      type="button"
+                      aria-pressed={onSaleOnly}
+                      onClick={handleToggleOnSale}
                       className={[
-                        "flex h-4 w-4 items-center justify-center border",
+                        "flex w-full items-center justify-between border px-4 py-3 text-sm transition-[border-color,background-color] duration-150",
                         onSaleOnly
-                          ? "border-[#8B2E24] bg-[#8B2E24] text-card"
-                          : "border-hairline bg-card",
+                          ? "border-[#8B2E24] bg-card font-medium text-[#8B2E24]"
+                          : "border-hairline bg-transparent text-ink hover:border-[#8B2E24]/50",
                       ].join(" ")}
                     >
-                      {onSaleOnly && (
-                        <Check className="h-3 w-3" aria-hidden="true" />
-                      )}
-                    </span>
-                    <span>On Sale · Oferta</span>
-                  </span>
-                  <span className="text-xs tabular-nums text-ink-muted">
-                    {counts.onSale}
-                  </span>
-                </button>
-
-                {showBundleFilter && (
-                  <button
-                    type="button"
-                    aria-pressed={bundlesOnly}
-                    onClick={handleToggleBundles}
-                    className={[
-                      "flex w-full items-center justify-between border px-4 py-3 text-sm transition-[border-color,background-color] duration-150",
-                      bundlesOnly
-                        ? "border-forest bg-card font-medium text-forest"
-                        : "border-hairline bg-transparent text-ink hover:border-[#223F30]/50",
-                    ].join(" ")}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <span
-                        className={[
-                          "flex h-4 w-4 items-center justify-center border",
-                          bundlesOnly
-                            ? "border-forest bg-forest text-card"
-                            : "border-hairline bg-card",
-                        ].join(" ")}
-                      >
-                        {bundlesOnly && (
-                          <Check className="h-3 w-3" aria-hidden="true" />
-                        )}
+                      <span className="flex items-center gap-2.5">
+                        <span
+                          className={[
+                            "flex h-4 w-4 items-center justify-center border",
+                            onSaleOnly
+                              ? "border-[#8B2E24] bg-[#8B2E24] text-card"
+                              : "border-hairline bg-card",
+                          ].join(" ")}
+                        >
+                          {onSaleOnly && (
+                            <Check className="h-3 w-3" aria-hidden="true" />
+                          )}
+                        </span>
+                        <span>On Sale · Oferta</span>
                       </span>
-                      <span>1+1 / Bundles</span>
-                    </span>
-                    <span className="text-xs tabular-nums text-ink-muted">
-                      {counts.bundles}
-                    </span>
-                  </button>
-                )}
-              </div>
-            </section>
+                      <span className="text-xs tabular-nums text-ink-muted">
+                        {counts.onSale}
+                      </span>
+                    </button>
+                  )}
+
+                  {showBundleFilter && (
+                    <button
+                      type="button"
+                      aria-pressed={bundlesOnly}
+                      onClick={handleToggleBundles}
+                      className={[
+                        "flex w-full items-center justify-between border px-4 py-3 text-sm transition-[border-color,background-color] duration-150",
+                        bundlesOnly
+                          ? "border-forest bg-card font-medium text-forest"
+                          : "border-hairline bg-transparent text-ink hover:border-[#223F30]/50",
+                      ].join(" ")}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <span
+                          className={[
+                            "flex h-4 w-4 items-center justify-center border",
+                            bundlesOnly
+                              ? "border-forest bg-forest text-card"
+                              : "border-hairline bg-card",
+                          ].join(" ")}
+                        >
+                          {bundlesOnly && (
+                            <Check className="h-3 w-3" aria-hidden="true" />
+                          )}
+                        </span>
+                        <span>1+1 / Bundles</span>
+                      </span>
+                      <span className="text-xs tabular-nums text-ink-muted">
+                        {counts.bundles}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </section>
+            )}
           </div>
 
           {/* Sticky Drawer Footer */}

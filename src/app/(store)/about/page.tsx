@@ -20,7 +20,7 @@ export default function AboutPage() {
         <p className="mt-6 max-w-[60ch] text-base leading-relaxed text-ink-muted">
           At Hunting Vintage, we are dedicated to reviving the lasting character
           of vintage fashion across Albania. Our mission is to curate a focused
-          archive of authentic vintage garments that carry real history,
+          collection of authentic vintage garments that carry real history,
           heavyweight fabrics, and individuality you cannot find on fast-fashion
           racks.
         </p>
@@ -72,7 +72,7 @@ export default function AboutPage() {
         <div className="mt-10 grid grid-cols-1 gap-10 md:grid-cols-3">
           <div className="border-t border-hairline pt-6">
             <h3 className="text-base font-semibold text-ink">
-              Single-piece archive
+              Hand-picked vintage
             </h3>
             <p className="mt-2.5 text-base leading-relaxed text-ink-muted">
               Every listing represents one unique physical garment. When you
@@ -124,7 +124,7 @@ export default function AboutPage() {
             href="/shop"
             className="inline-flex items-center gap-2 rounded-full bg-forest px-7 py-3.5 text-base font-medium text-card transition-colors duration-150 hover:bg-forest-hover"
           >
-            <span>Shop the Archive</span>
+            <span>Shop All</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>

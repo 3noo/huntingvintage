@@ -3,11 +3,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Hunting Vintage | Curated Vintage Archive in Albania",
+    default: "Hunting Vintage | Curated Vintage Clothing in Albania",
     template: "%s | Hunting Vintage",
   },
   description:
-    "Curated vintage clothing in Albania. Hand-picked archival jackets, retro jerseys, graphic tees, and workwear delivered Cash on Delivery.",
+    "Curated vintage clothing in Albania. Hand-picked vintage jackets, retro jerseys, graphic tees, and workwear delivered Cash on Delivery.",
   icons: {
     icon: [
       { url: "/favicon.ico" },

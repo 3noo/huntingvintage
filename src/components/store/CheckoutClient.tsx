@@ -376,7 +376,7 @@ export function CheckoutClient() {
               href="/shop"
               className="inline-flex items-center gap-2 rounded-full bg-forest px-7 py-3.5 text-base font-medium text-card transition-colors duration-150 hover:bg-forest-hover"
             >
-              <span>Return to the Archive</span>
+              <span>Back to Shop</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
@@ -405,15 +405,15 @@ export function CheckoutClient() {
           Your bag is empty
         </h1>
         <p className="mx-auto mt-3 max-w-[40ch] text-base leading-relaxed text-ink-muted">
-          Select a piece from the archive before completing your Cash on
-          Delivery order.
+          Select a piece from the shop before completing your Cash on Delivery
+          order.
         </p>
         <div className="mt-8">
           <Link
             href="/shop"
             className="inline-flex items-center gap-2 rounded-full bg-forest px-7 py-3.5 text-base font-medium text-card transition-colors duration-150 hover:bg-forest-hover"
           >
-            <span>Explore the Archive</span>
+            <span>Browse Shop</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>

@@ -39,7 +39,7 @@ function getPairingLabel(
   slot: OutfitSlot,
   isComplementary: boolean
 ): string {
-  if (!isComplementary) return "More from the archive";
+  if (!isComplementary) return "More picks";
   if (slot === "lower") return "Pair with bottoms";
   if (slot === "upper") return "Pair with a top";
   if (slot === "outerwear") return "Add outerwear";
@@ -236,14 +236,14 @@ export function CartDrawer() {
                 Your bag is empty
               </p>
               <p className="mt-2 max-w-[28ch] text-sm leading-relaxed text-ink-muted">
-                Browse the archive to add curated vintage pieces to your bag.
+                Browse the shop to add curated vintage pieces to your bag.
               </p>
               <Link
                 href="/shop"
                 onClick={closeDrawer}
                 className="group mt-7 inline-flex items-center gap-2.5 bg-forest px-7 py-3.5 text-sm font-medium tracking-[0.03em] text-card transition-colors duration-200 hover:bg-forest-hover"
               >
-                <span>Browse the Archive</span>
+                <span>Browse Shop</span>
                 <ArrowRight
                   className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-1"
                   aria-hidden="true"
@@ -331,7 +331,7 @@ export function CartDrawer() {
                       Complete the fit
                     </h3>
                     <span className="text-[10px] uppercase tracking-[0.14em] text-ink-muted">
-                      Archive picks
+                      Curated picks
                     </span>
                   </div>
                   <ul className="mt-4 space-y-3">

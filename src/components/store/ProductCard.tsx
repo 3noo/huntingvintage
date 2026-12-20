@@ -26,6 +26,8 @@ export function ProductCard({ product }: ProductCardProps) {
     : null;
 
   const primaryImage = product.images[0] ?? "/images/Hero.jpeg";
+  const secondaryImage =
+    product.images.length > 1 ? product.images[1] : null;
 
   const handleBagAction = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
@@ -38,130 +40,141 @@ export function ProductCard({ product }: ProductCardProps) {
     }
   };
 
+  const hasBadges =
+    isReserved ||
+    isSold ||
+    (isAvailable && (Boolean(bundleLabel) || discountPct !== null));
+
   return (
     <article className="group flex flex-col">
       <Link
         href={`/product/${product.slug}`}
-        className="relative block aspect-[4/5] w-full overflow-hidden bg-surface"
+        className="relative block aspect-[3/4] w-full overflow-hidden rounded-none bg-surface"
       >
         <img
           src={primaryImage}
           alt={product.title}
           loading="lazy"
           className={[
-            "h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035]",
+            "h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]",
             !isAvailable ? "opacity-75 grayscale-[20%]" : "",
           ].join(" ")}
         />
 
-        {/* Semantic status & pricing tags — compact on 2-column mobile */}
-        <div className="absolute left-2 top-2 flex flex-wrap items-center gap-1 sm:left-3 sm:top-3 sm:gap-1.5">
-          {isReserved && (
-            <span className="bg-status-reserved-bg px-1.5 py-0.5 text-[10px] font-medium leading-tight text-status-reserved sm:px-2.5 sm:py-1 sm:text-[11px]">
-              <span className="sm:hidden">Reserved</span>
-              <span className="hidden sm:inline">Reserved · Rezervuar</span>
-            </span>
-          )}
-          {isSold && (
-            <span className="bg-status-sold-bg px-1.5 py-0.5 text-[10px] font-medium leading-tight text-status-sold sm:px-2.5 sm:py-1 sm:text-[11px]">
-              <span className="sm:hidden">Sold</span>
-              <span className="hidden sm:inline">Sold · E Shitur</span>
-            </span>
-          )}
-          {isAvailable && bundleLabel && (
-            <span className="bg-forest px-1.5 py-0.5 text-[10px] font-medium leading-tight text-card sm:px-2.5 sm:py-1 sm:text-[11px]">
-              {bundleLabel}
-            </span>
-          )}
-          {isAvailable && discountPct !== null && (
-            <span className="bg-[#8B2E24] px-1.5 py-0.5 text-[10px] font-medium leading-tight tabular-nums text-card sm:px-2.5 sm:py-1 sm:text-[11px]">
-              -{discountPct}%
-            </span>
-          )}
-        </div>
+        {/* Dual-photo hover cross-fade when piece has 2+ studio photos */}
+        {secondaryImage && (
+          <img
+            src={secondaryImage}
+            alt={`${product.title} alternate view`}
+            loading="lazy"
+            className={[
+              "pointer-events-none absolute inset-0 h-full w-full object-cover opacity-0 transition-[opacity,transform] duration-500 ease-out group-hover:scale-[1.03] group-hover:opacity-100",
+              !isAvailable ? "grayscale-[20%]" : "",
+            ].join(" ")}
+          />
+        )}
+
+        {/* Minimal tucked top-left corner badges only when earned */}
+        {hasBadges && (
+          <div className="absolute left-2 top-2 z-10 flex flex-wrap items-center gap-1">
+            {isReserved && (
+              <span className="rounded-none bg-status-reserved-bg px-1.5 py-0.5 text-[10px] font-medium uppercase leading-tight tracking-[0.06em] text-status-reserved">
+                Reserved
+              </span>
+            )}
+            {isSold && (
+              <span className="rounded-none bg-status-sold-bg px-1.5 py-0.5 text-[10px] font-medium uppercase leading-tight tracking-[0.06em] text-status-sold">
+                Sold
+              </span>
+            )}
+            {isAvailable && bundleLabel && (
+              <span className="rounded-none bg-forest px-1.5 py-0.5 text-[10px] font-medium uppercase leading-tight tracking-[0.06em] text-card">
+                {bundleLabel}
+              </span>
+            )}
+            {isAvailable && discountPct !== null && (
+              <span className="rounded-none bg-[#8B2E24] px-1.5 py-0.5 text-[10px] font-medium leading-tight tabular-nums tracking-[0.04em] text-card">
+                -{discountPct}%
+              </span>
+            )}
+          </div>
+        )}
       </Link>
 
-      <div className="mt-2.5 flex flex-1 flex-col justify-between gap-1.5 sm:mt-3.5 sm:gap-2">
-        <div>
+      {/* Zara-minimal editorial caption */}
+      <div className="pt-2.5">
+        {/* Row 1: Uppercase micro-title + subtle crisp + -> ✓ quick-add */}
+        <div className="flex items-center justify-between gap-2">
           <Link
             href={`/product/${product.slug}`}
-            className="line-clamp-2 font-serif text-[13px] font-medium leading-snug text-ink transition-colors duration-150 group-hover:text-forest sm:text-[15px]"
+            className="line-clamp-1 min-w-0 flex-1 text-[11px] font-medium uppercase tracking-[0.06em] text-ink transition-colors duration-150 group-hover:text-forest sm:text-[12px]"
           >
             {product.title}
           </Link>
-          <p className="mt-0.5 truncate text-[11px] text-ink-muted sm:mt-1 sm:text-sm">
-            {product.is_bundle ? (
-              <>
-                <span className="sm:hidden">2-Piece · {product.size}</span>
-                <span className="hidden sm:inline">
-                  2-Piece Drop · Size {product.size}
-                </span>
-              </>
-            ) : (
-              <>
-                <span className="sm:hidden">
-                  Size {product.size} · {product.era}
-                </span>
-                <span className="hidden sm:inline">
-                  Size {product.size} · {product.era}
-                </span>
-              </>
-            )}
-          </p>
-        </div>
 
-        <div className="flex items-baseline justify-between gap-1.5 pt-0.5 sm:pt-1">
-          <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 sm:gap-x-2">
-            <span
-              className={[
-                "whitespace-nowrap text-[13px] font-semibold tabular-nums sm:text-base",
-                isSold ? "text-ink-muted line-through" : "text-ink",
-              ].join(" ")}
-            >
-              {formatPriceAll(product.price_all)}
-            </span>
-            {discountPct !== null &&
-              product.compare_at_price_all &&
-              !isSold && (
-                <span className="whitespace-nowrap text-[11px] tabular-nums text-ink-muted line-through sm:text-sm">
-                  {formatPriceAll(product.compare_at_price_all)}
-                </span>
-              )}
-          </div>
-
-          {isAvailable ? (
+          {isAvailable && (
             <button
               type="button"
               onClick={handleBagAction}
               className={[
-                "inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-[11px] font-medium transition-colors duration-150 sm:gap-1 sm:text-sm",
-                inBag ? "text-forest" : "text-ink-muted hover:text-forest",
+                "relative inline-flex h-5 w-5 shrink-0 items-center justify-center transition-[color,transform] duration-200 ease-out active:scale-90",
+                inBag ? "text-forest" : "text-ink-muted hover:text-ink",
               ].join(" ")}
               aria-label={
                 inBag
                   ? `View ${product.title} in bag`
                   : `Add ${product.title} to bag`
               }
+              title={inBag ? "In bag" : "Add to bag"}
             >
-              {inBag ? (
-                <>
-                  <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-                  <span>In bag</span>
-                </>
-              ) : (
-                <>
-                  <Plus className="h-3 w-3 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-                  <span className="sm:hidden">Bag</span>
-                  <span className="hidden sm:inline">Add to bag</span>
-                </>
-              )}
+              <Plus
+                className={[
+                  "h-3.5 w-3.5 stroke-[1.75] transition-[transform,opacity] duration-200 ease-out",
+                  inBag
+                    ? "scale-50 rotate-90 opacity-0"
+                    : "scale-100 rotate-0 opacity-100",
+                ].join(" ")}
+                aria-hidden="true"
+              />
+              <Check
+                className={[
+                  "absolute h-3.5 w-3.5 stroke-[2] transition-[transform,opacity] duration-200 ease-out",
+                  inBag
+                    ? "scale-100 opacity-100"
+                    : "scale-50 opacity-0",
+                ].join(" ")}
+                aria-hidden="true"
+              />
             </button>
-          ) : (
-            <span className="shrink-0 whitespace-nowrap text-[11px] text-ink-muted sm:text-sm">
-              {isReserved ? "Rezervuar" : "E shitur"}
-            </span>
           )}
         </div>
+
+        {/* Row 2: Crisp tabular-nums price + strikethrough original */}
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
+          <span
+            className={[
+              "whitespace-nowrap text-[11px] font-medium tabular-nums sm:text-[12px]",
+              isSold ? "text-ink-muted line-through" : "text-ink",
+            ].join(" ")}
+          >
+            {formatPriceAll(product.price_all)}
+          </span>
+          {discountPct !== null &&
+            product.compare_at_price_all &&
+            !isSold && (
+              <span className="whitespace-nowrap text-[11px] tabular-nums text-ink-muted line-through">
+                {formatPriceAll(product.compare_at_price_all)}
+              </span>
+            )}
+        </div>
+
+        {/* Row 3: Ultra-quiet size & era line */}
+        <p className="mt-0.5 truncate text-[10px] uppercase tracking-[0.08em] text-ink-muted">
+          {product.is_bundle
+            ? `2-Piece · ${product.size}`
+            : `${product.size} · ${product.era}`}
+          {!isAvailable && (isReserved ? " · Rezervuar" : " · E Shitur")}
+        </p>
       </div>
     </article>
   );

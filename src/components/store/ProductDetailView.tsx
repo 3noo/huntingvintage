@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -55,6 +55,24 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
       : null;
 
   const activeImage = images[activeIndex] ?? images[0];
+  const formattedCounter = `${String(activeIndex + 1).padStart(2, "0")} / ${String(
+    images.length
+  ).padStart(2, "0")}`;
+
+  // Escape key & body scroll lock for Lightbox
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [lightboxOpen]);
 
   const handleOrderNow = () => {
     if (!isAvailable) return;
@@ -76,7 +94,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
   const specs = [
     { label: "Size", value: product.size },
     { label: "Era", value: product.era },
-    { label: "Brand", value: product.brand || "Vintage Archive" },
+    { label: "Brand", value: product.brand || "Vintage" },
     { label: "Condition", value: product.condition },
     {
       label: "Measurements",
@@ -93,15 +111,15 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
       {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
-        className="mb-8 flex items-center gap-2 text-sm text-ink-muted"
+        className="mb-7 flex items-center gap-2 text-xs uppercase tracking-[0.12em] text-ink-muted"
       >
-        <Link href="/shop" className="hover:text-ink">
+        <Link href="/shop" className="transition-colors hover:text-ink">
           Shop
         </Link>
         <span aria-hidden="true">/</span>
         <Link
           href={`/shop?category=${encodeURIComponent(product.category)}`}
-          className="hover:text-ink"
+          className="transition-colors hover:text-ink"
         >
           {product.category}
         </Link>
@@ -112,29 +130,37 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
         {/* Left: Studio Photo Gallery */}
         <div className="lg:col-span-7">
-          <div className="relative aspect-[4/5] w-full overflow-hidden bg-surface">
+          <div className="relative aspect-[4/5] w-full overflow-hidden rounded-none bg-surface">
             <img
+              key={activeImage}
               src={activeImage}
               alt={`${product.title} studio photo ${activeIndex + 1}`}
               className={[
-                "h-full w-full object-cover",
+                "animate-gallery-fade h-full w-full object-cover",
                 !isAvailable ? "opacity-80" : "",
               ].join(" ")}
             />
 
+            {/* Editorial Photo Counter when gallery has 2+ images */}
+            {images.length > 1 && (
+              <span className="absolute bottom-4 left-4 bg-[#FAF8F4]/90 px-2.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.16em] tabular-nums text-ink backdrop-blur-sm">
+                {formattedCounter}
+              </span>
+            )}
+
             <button
               type="button"
               onClick={() => setLightboxOpen(true)}
-              className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-[#FAF8F4]/90 px-3.5 py-2 text-sm font-medium text-ink backdrop-blur-sm transition-colors duration-150 hover:bg-card"
+              className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-none border border-hairline bg-[#FAF8F4]/90 px-3.5 py-2 text-[11px] font-medium uppercase tracking-[0.12em] text-ink backdrop-blur-sm transition-colors duration-150 hover:border-ink hover:bg-card"
               aria-label="Zoom product photograph"
             >
-              <ZoomIn className="h-4 w-4" aria-hidden="true" />
-              <span>Inspect photo</span>
+              <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Inspect</span>
             </button>
           </div>
 
           {images.length > 1 && (
-            <div className="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-5">
+            <div className="mt-3.5 grid grid-cols-4 gap-3 sm:grid-cols-5">
               {images.map((src, idx) => {
                 const isSelected = idx === activeIndex;
                 return (
@@ -143,10 +169,10 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                     type="button"
                     onClick={() => setActiveIndex(idx)}
                     className={[
-                      "aspect-[4/5] overflow-hidden bg-surface transition-opacity duration-150",
+                      "aspect-[4/5] overflow-hidden rounded-none bg-surface transition-[opacity,border-color] duration-200",
                       isSelected
-                        ? "ring-2 ring-forest ring-offset-2 ring-offset-canvas"
-                        : "opacity-70 hover:opacity-100",
+                        ? "border border-ink opacity-100"
+                        : "border border-transparent opacity-60 hover:opacity-100",
                     ].join(" ")}
                     aria-label={`View photograph ${idx + 1}`}
                     aria-current={isSelected ? "true" : undefined}
@@ -163,33 +189,33 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
           )}
         </div>
 
-        {/* Right: Sticky Purchase & Spec Panel */}
+        {/* Right: Sticky Architectural Purchase & Spec Panel */}
         <div className="lg:col-span-5">
           <div className="lg:sticky lg:top-24">
             {/* Semantic Status & Offer Badges */}
             <div className="flex flex-wrap items-center gap-2">
               {isReserved && (
-                <span className="inline-block bg-status-reserved-bg px-3 py-1.5 text-sm font-medium text-status-reserved">
+                <span className="inline-block bg-status-reserved-bg px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-status-reserved">
                   Reserved · Rezervuar
                 </span>
               )}
               {isSold && (
-                <span className="inline-block bg-status-sold-bg px-3 py-1.5 text-sm font-medium text-status-sold">
+                <span className="inline-block bg-status-sold-bg px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-status-sold">
                   Sold · E Shitur
                 </span>
               )}
               {isAvailable && bundleLabel && (
-                <span className="inline-block bg-forest px-3 py-1 text-sm font-medium text-card">
+                <span className="inline-block bg-forest px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-card">
                   {bundleLabel}
                 </span>
               )}
               {isAvailable && discountPct !== null && (
-                <span className="inline-block bg-[#8B2E24] px-3 py-1 text-sm font-medium tabular-nums text-card">
+                <span className="inline-block bg-[#8B2E24] px-2.5 py-1 text-[11px] font-medium tabular-nums tracking-[0.06em] text-card">
                   -{discountPct}%
                 </span>
               )}
               {isAvailable && !bundleLabel && discountPct === null && (
-                <p className="text-sm font-medium text-forest">
+                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-forest">
                   Single piece available
                 </p>
               )}
@@ -226,7 +252,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
 
             {/* Subtle availability line for bundle / discounted items */}
             {isAvailable && (bundleLabel || discountPct !== null) && (
-              <p className="mt-2.5 text-sm font-medium text-ink-muted">
+              <p className="mt-2 text-xs uppercase tracking-[0.12em] text-ink-muted">
                 Single piece available
               </p>
             )}
@@ -237,8 +263,8 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
 
             {/* Structured 2-Piece Bundle Breakdown */}
             {bundleItems && (
-              <div className="mt-6 border border-hairline bg-card p-5">
-                <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+              <div className="mt-6 rounded-none border border-hairline bg-card p-5">
+                <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-ink">
                   <Package
                     className="h-4 w-4 text-forest"
                     aria-hidden="true"
@@ -255,12 +281,12 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                         <p className="text-sm font-medium text-ink">
                           Piece {idx + 1}: {piece.title}
                         </p>
-                        <span className="shrink-0 text-sm font-medium text-ink-muted">
+                        <span className="shrink-0 text-xs uppercase tracking-[0.1em] text-ink-muted">
                           Size {piece.size}
                         </span>
                       </div>
                       {piece.note && (
-                        <p className="mt-1.5 inline-block bg-[#E4EDE7] px-2.5 py-0.5 text-sm font-medium text-forest">
+                        <p className="mt-1.5 inline-block bg-[#E4EDE7] px-2.5 py-0.5 text-xs font-medium text-forest">
                           {piece.note}
                         </p>
                       )}
@@ -270,23 +296,26 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
               </div>
             )}
 
-            {/* Primary & Secondary Purchase Actions */}
+            {/* Primary & Secondary Architectural Purchase Actions */}
             <div className="mt-8 space-y-3">
               {isAvailable ? (
                 <>
                   <button
                     type="button"
                     onClick={handleOrderNow}
-                    className="flex w-full items-center justify-center gap-2 rounded-full bg-forest px-6 py-4 text-base font-medium text-card transition-colors duration-150 hover:bg-forest-hover"
+                    className="group flex w-full items-center justify-center gap-2.5 rounded-none bg-forest px-6 py-4 text-xs font-medium uppercase tracking-[0.16em] text-card transition-[background-color,transform] duration-200 ease-out hover:bg-forest-hover active:scale-[0.99]"
                   >
                     <span>Order Now (Cash on Delivery)</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    <ArrowRight
+                      className="h-4 w-4 transition-transform duration-200 ease-out group-hover:translate-x-1"
+                      aria-hidden="true"
+                    />
                   </button>
 
                   <button
                     type="button"
                     onClick={handleAddToBag}
-                    className="flex w-full items-center justify-center gap-2 rounded-full border border-ink bg-transparent px-6 py-3.5 text-base font-medium text-ink transition-[background-color,color] duration-150 hover:bg-ink hover:text-card"
+                    className="flex w-full items-center justify-center gap-2 rounded-none border border-ink bg-transparent px-6 py-3.5 text-xs font-medium uppercase tracking-[0.16em] text-ink transition-[background-color,color,transform] duration-200 ease-out hover:bg-ink hover:text-card active:scale-[0.99]"
                   >
                     {inBag ? (
                       <>
@@ -302,11 +331,11 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                   </button>
                 </>
               ) : (
-                <div className="border border-hairline bg-card p-5">
+                <div className="rounded-none border border-hairline bg-card p-5">
                   <button
                     type="button"
                     disabled
-                    className="w-full cursor-not-allowed rounded-full bg-surface px-6 py-3.5 text-base font-medium text-ink-muted"
+                    className="w-full cursor-not-allowed rounded-none bg-surface px-6 py-3.5 text-xs font-medium uppercase tracking-[0.16em] text-ink-muted"
                   >
                     {isReserved
                       ? "Currently Reserved (Rezervuar)"
@@ -314,8 +343,8 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                   </button>
                   <p className="mt-3 text-sm leading-relaxed text-ink-muted">
                     {isReserved
-                      ? "Another shopper has placed a pending Cash on Delivery order for this piece. If their order is cancelled, it returns to the archive."
-                      : "This archival piece has been sold. Explore the catalog for similar finds."}
+                      ? "Another shopper has placed a pending Cash on Delivery order for this piece. If their order is cancelled, it returns to the shop."
+                      : "This vintage piece has been sold. Explore the shop for similar finds."}
                   </p>
                 </div>
               )}
@@ -329,10 +358,10 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                   aria-hidden="true"
                 />
                 <div className="leading-snug">
-                  <p className="text-sm font-medium text-ink">
+                  <p className="text-xs font-medium uppercase tracking-[0.08em] text-ink">
                     Cash on Delivery
                   </p>
-                  <p className="mt-0.5 text-sm text-ink-muted">
+                  <p className="mt-0.5 text-xs text-ink-muted">
                     Pagesë në dorëzim
                   </p>
                 </div>
@@ -343,10 +372,10 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                   aria-hidden="true"
                 />
                 <div className="leading-snug">
-                  <p className="text-sm font-medium text-ink">
-                    WhatsApp Confirmation
+                  <p className="text-xs font-medium uppercase tracking-[0.08em] text-ink">
+                    WhatsApp Confirm
                   </p>
-                  <p className="mt-0.5 text-sm text-ink-muted">
+                  <p className="mt-0.5 text-xs text-ink-muted">
                     Before dispatch
                   </p>
                 </div>
@@ -357,10 +386,10 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                   aria-hidden="true"
                 />
                 <div className="leading-snug">
-                  <p className="text-sm font-medium text-ink">
+                  <p className="text-xs font-medium uppercase tracking-[0.08em] text-ink">
                     24–48h Delivery
                   </p>
-                  <p className="mt-0.5 text-sm text-ink-muted">
+                  <p className="mt-0.5 text-xs text-ink-muted">
                     Across Albania
                   </p>
                 </div>
@@ -374,7 +403,9 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                   key={spec.label}
                   className="grid grid-cols-3 gap-4 py-3.5 text-sm"
                 >
-                  <dt className="text-ink-muted">{spec.label}</dt>
+                  <dt className="text-xs uppercase tracking-[0.1em] text-ink-muted">
+                    {spec.label}
+                  </dt>
                   <dd className="col-span-2 font-medium text-ink">
                     {spec.value}
                   </dd>
@@ -385,31 +416,48 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
         </div>
       </div>
 
-      {/* Lightbox Modal */}
-      {lightboxOpen && (
+      {/* Smooth Lightbox Modal (Always Mounted for Fade/Scale Entrance & Exit) */}
+      <div
+        className={[
+          "fixed inset-0 z-50 flex items-center justify-center p-4 transition-[visibility] duration-300",
+          lightboxOpen
+            ? "visible pointer-events-auto"
+            : "invisible pointer-events-none",
+        ].join(" ")}
+        role="dialog"
+        aria-modal={lightboxOpen}
+        aria-hidden={!lightboxOpen}
+        aria-label="Full size photograph"
+        onClick={() => setLightboxOpen(false)}
+      >
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#141311]/85 p-4 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Full size photograph"
+          className={[
+            "fixed inset-0 bg-[#141311]/85 backdrop-blur-sm transition-opacity duration-300 ease-out",
+            lightboxOpen ? "opacity-100" : "opacity-0",
+          ].join(" ")}
+          aria-hidden="true"
+        />
+        <button
+          type="button"
           onClick={() => setLightboxOpen(false)}
+          className={[
+            "absolute right-5 top-5 z-10 inline-flex h-10 w-10 items-center justify-center rounded-none border border-[#FAF8F4]/30 bg-card text-ink transition-[opacity,background-color] duration-200 hover:bg-surface",
+            lightboxOpen ? "opacity-100" : "opacity-0",
+          ].join(" ")}
+          aria-label="Close photograph zoom"
         >
-          <button
-            type="button"
-            onClick={() => setLightboxOpen(false)}
-            className="absolute right-5 top-5 inline-flex h-10 w-10 items-center justify-center rounded-full bg-card text-ink transition-colors duration-150 hover:bg-surface"
-            aria-label="Close photograph zoom"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <img
-            src={activeImage}
-            alt={product.title}
-            className="max-h-[90vh] max-w-[92vw] object-contain"
-            onClick={(e) => e.stopPropagation()}
-          />
-        </div>
-      )}
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <img
+          src={activeImage}
+          alt={product.title}
+          className={[
+            "relative z-10 max-h-[90vh] max-w-[92vw] object-contain transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            lightboxOpen ? "scale-100 opacity-100" : "scale-[0.96] opacity-0",
+          ].join(" ")}
+          onClick={(e) => e.stopPropagation()}
+        />
+      </div>
     </div>
   );
 }
