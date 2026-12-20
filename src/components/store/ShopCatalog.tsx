@@ -138,14 +138,18 @@ export function ShopCatalog({
     const unavailable = initialProducts.length - available;
     const onSale = availableItems.filter((p) => isOnSale(p)).length;
     const bundles = availableItems.filter((p) => p.is_bundle).length;
+    const totalBundles = initialProducts.filter((p) => p.is_bundle).length;
     return {
       available,
       all: initialProducts.length,
       unavailable,
       onSale,
       bundles,
+      totalBundles,
     };
   }, [initialProducts]);
+
+  const showBundleFilter = counts.totalBundles > 0;
 
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -400,20 +404,22 @@ export function ShopCatalog({
             <span className="text-xs opacity-75">({counts.onSale})</span>
           </button>
 
-          <button
-            type="button"
-            aria-pressed={bundlesOnly}
-            onClick={handleToggleBundles}
-            className={[
-              "-mb-px shrink-0 whitespace-nowrap border-b-2 pb-3.5 pt-1 text-sm tabular-nums transition-colors duration-150",
-              bundlesOnly
-                ? "border-forest font-medium text-forest"
-                : "border-transparent text-[#223F30]/80 hover:text-forest",
-            ].join(" ")}
-          >
-            1+1 Drops{" "}
-            <span className="text-xs opacity-75">({counts.bundles})</span>
-          </button>
+          {showBundleFilter && (
+            <button
+              type="button"
+              aria-pressed={bundlesOnly}
+              onClick={handleToggleBundles}
+              className={[
+                "-mb-px shrink-0 whitespace-nowrap border-b-2 pb-3.5 pt-1 text-sm tabular-nums transition-colors duration-150",
+                bundlesOnly
+                  ? "border-forest font-medium text-forest"
+                  : "border-transparent text-[#223F30]/80 hover:text-forest",
+              ].join(" ")}
+            >
+              1+1 Drops{" "}
+              <span className="text-xs opacity-75">({counts.bundles})</span>
+            </button>
+          )}
         </div>
       </nav>
 
@@ -829,36 +835,38 @@ export function ShopCatalog({
                   </span>
                 </button>
 
-                <button
-                  type="button"
-                  aria-pressed={bundlesOnly}
-                  onClick={handleToggleBundles}
-                  className={[
-                    "flex w-full items-center justify-between border px-4 py-3 text-sm transition-[border-color,background-color] duration-150",
-                    bundlesOnly
-                      ? "border-forest bg-card font-medium text-forest"
-                      : "border-hairline bg-transparent text-ink hover:border-[#223F30]/50",
-                  ].join(" ")}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <span
-                      className={[
-                        "flex h-4 w-4 items-center justify-center border",
-                        bundlesOnly
-                          ? "border-forest bg-forest text-card"
-                          : "border-hairline bg-card",
-                      ].join(" ")}
-                    >
-                      {bundlesOnly && (
-                        <Check className="h-3 w-3" aria-hidden="true" />
-                      )}
+                {showBundleFilter && (
+                  <button
+                    type="button"
+                    aria-pressed={bundlesOnly}
+                    onClick={handleToggleBundles}
+                    className={[
+                      "flex w-full items-center justify-between border px-4 py-3 text-sm transition-[border-color,background-color] duration-150",
+                      bundlesOnly
+                        ? "border-forest bg-card font-medium text-forest"
+                        : "border-hairline bg-transparent text-ink hover:border-[#223F30]/50",
+                    ].join(" ")}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <span
+                        className={[
+                          "flex h-4 w-4 items-center justify-center border",
+                          bundlesOnly
+                            ? "border-forest bg-forest text-card"
+                            : "border-hairline bg-card",
+                        ].join(" ")}
+                      >
+                        {bundlesOnly && (
+                          <Check className="h-3 w-3" aria-hidden="true" />
+                        )}
+                      </span>
+                      <span>1+1 / Bundles</span>
                     </span>
-                    <span>1+1 / Bundles</span>
-                  </span>
-                  <span className="text-xs tabular-nums text-ink-muted">
-                    {counts.bundles}
-                  </span>
-                </button>
+                    <span className="text-xs tabular-nums text-ink-muted">
+                      {counts.bundles}
+                    </span>
+                  </button>
+                )}
               </div>
             </section>
           </div>

@@ -17,7 +17,12 @@ import {
   Truck,
   XCircle,
 } from "lucide-react";
-import { formatDate, formatPriceAll, getDiscountPercent } from "@/lib/format";
+import {
+  formatDate,
+  formatPriceAll,
+  getDiscountPercent,
+  isTiranaCity,
+} from "@/lib/format";
 import type { OrderStatus, OrderWithItems, Product } from "@/types";
 import { useAdminContext } from "./AdminShell";
 import { OrderStatusBadge } from "./StatusBadge";
@@ -392,6 +397,13 @@ export function OrdersDashboard() {
           {filteredOrders.map((order) => {
             const isUpdating = updatingOrderId === order.id;
             const isPending = order.status === "pending";
+            const shippingAll = Number(order.shipping_all) || 0;
+            const subtotalAll =
+              typeof order.subtotal_all === "number" &&
+              Number.isFinite(order.subtotal_all)
+                ? order.subtotal_all
+                : Math.max(0, (Number(order.total_all) || 0) - shippingAll);
+            const shippingZone = isTiranaCity(order.city) ? "Tiranë" : "Rrethe";
             const showWhatsApp =
               expandedWhatsAppIds[order.id] !== undefined
                 ? expandedWhatsAppIds[order.id]
@@ -414,13 +426,18 @@ export function OrdersDashboard() {
                     </span>
                   </div>
 
-                  <div className="flex items-baseline gap-2">
+                  <div className="flex flex-wrap items-baseline gap-2">
                     <span className="text-[13px] text-ink-muted">
-                      Cash on Delivery
+                      Total (COD)
                     </span>
                     <span className="text-base font-semibold text-ink tabular-nums">
                       {formatPriceAll(order.total_all)}
                     </span>
+                    {shippingAll > 0 && (
+                      <span className="text-[13px] text-ink-muted tabular-nums">
+                        (incl. +{formatPriceAll(shippingAll)} · {shippingZone})
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -586,6 +603,30 @@ export function OrdersDashboard() {
                           );
                         })}
                       </ul>
+
+                      {/* Subtotal + Shipping + COD Total Breakdown */}
+                      <div className="mt-4 pt-3 border-t border-hairline space-y-1.5 text-[13px]">
+                        <div className="flex items-center justify-between gap-2 text-ink-muted">
+                          <span>Subtotal</span>
+                          <span className="tabular-nums text-ink">
+                            {formatPriceAll(subtotalAll)}
+                          </span>
+                        </div>
+                        {shippingAll > 0 && (
+                          <div className="flex items-center justify-between gap-2 text-ink-muted">
+                            <span>Shipping ({shippingZone})</span>
+                            <span className="tabular-nums text-ink">
+                              +{formatPriceAll(shippingAll)}
+                            </span>
+                          </div>
+                        )}
+                        <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-hairline text-sm font-semibold text-ink">
+                          <span>Total (COD)</span>
+                          <span className="tabular-nums">
+                            {formatPriceAll(order.total_all)}
+                          </span>
+                        </div>
+                      </div>
                     </div>
 
                     {/* Order Status Actions + WhatsApp Toggle */}

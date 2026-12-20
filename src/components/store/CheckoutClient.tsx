@@ -17,10 +17,27 @@ import {
 } from "lucide-react";
 import type { OrderWithItems } from "@/types";
 import { useCart } from "@/context/CartContext";
-import { formatPriceAll, getDiscountPercent } from "@/lib/format";
+import {
+  SHIPPING_OTHER_CITIES_ALL,
+  SHIPPING_TIRANA_ALL,
+  calculateShippingAll,
+  formatPriceAll,
+  getDiscountPercent,
+  isTiranaCity,
+} from "@/lib/format";
+
+const QUICK_CITIES = [
+  "Tiranë",
+  "Durrës",
+  "Vlorë",
+  "Shkodër",
+  "Elbasan",
+  "Korçë",
+  "Fier",
+];
 
 const ALBANIAN_CITIES = [
-  "Tirana",
+  "Tiranë",
   "Durrës",
   "Vlorë",
   "Shkodër",
@@ -51,9 +68,16 @@ export function CheckoutClient() {
 
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
-  const [city, setCity] = useState("Tirana");
+  const [city, setCity] = useState("Tiranë");
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
+
+  const trimmedCity = city.trim();
+  const hasCity = trimmedCity.length > 0;
+  const tiranaSelected = hasCity && isTiranaCity(trimmedCity);
+  const shippingAll = hasCity ? calculateShippingAll(trimmedCity) : null;
+  const grandTotalAll =
+    shippingAll !== null ? totalAll + shippingAll : totalAll;
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -273,14 +297,33 @@ export function CheckoutClient() {
               ))}
             </ul>
 
-            {orderSavings > 0 && (
-              <div className="mt-4 flex items-baseline justify-between border-t border-hairline pt-4 text-sm">
-                <span className="font-medium text-forest">Total savings</span>
-                <span className="font-semibold tabular-nums text-forest">
-                  -{formatPriceAll(orderSavings)}
+            <div className="mt-4 space-y-2 border-t border-hairline pt-4 text-sm">
+              <div className="flex items-baseline justify-between text-ink-muted">
+                <span>Subtotal</span>
+                <span className="tabular-nums text-ink">
+                  {formatPriceAll(confirmedOrder.subtotal_all)}
                 </span>
               </div>
-            )}
+              {confirmedOrder.shipping_all > 0 && (
+                <div className="flex items-baseline justify-between text-ink-muted">
+                  <span>
+                    Delivery (
+                    {isTiranaCity(confirmedOrder.city) ? "Tiranë" : "Rrethe"})
+                  </span>
+                  <span className="tabular-nums text-ink">
+                    +{formatPriceAll(confirmedOrder.shipping_all)}
+                  </span>
+                </div>
+              )}
+              {orderSavings > 0 && (
+                <div className="flex items-baseline justify-between text-forest">
+                  <span className="font-medium">Total savings</span>
+                  <span className="font-semibold tabular-nums">
+                    -{formatPriceAll(orderSavings)}
+                  </span>
+                </div>
+              )}
+            </div>
 
             <div className="mt-4 flex items-baseline justify-between border-t border-hairline pt-4">
               <span className="text-base font-medium text-ink">
@@ -508,7 +551,7 @@ export function CheckoutClient() {
                   required
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  placeholder="Tirana"
+                  placeholder="Tiranë"
                   className="mt-2 w-full border border-hairline bg-canvas px-4 py-3 text-base text-ink placeholder:text-[#5B5750]/65 transition-colors duration-150 focus:border-forest focus:outline-none"
                 />
                 <datalist id="albanian-cities">
@@ -516,6 +559,37 @@ export function CheckoutClient() {
                     <option key={c} value={c} />
                   ))}
                 </datalist>
+                {/* Quick-tap Albanian city chips */}
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {QUICK_CITIES.map((quickCity) => {
+                    const isQuickTirana = isTiranaCity(quickCity);
+                    const isSelected = isQuickTirana
+                      ? tiranaSelected
+                      : trimmedCity.toLowerCase() === quickCity.toLowerCase();
+                    return (
+                      <button
+                        key={quickCity}
+                        type="button"
+                        onClick={() => setCity(quickCity)}
+                        className={[
+                          "border px-2.5 py-1 text-xs font-medium transition-[background-color,color,border-color] duration-150",
+                          isSelected
+                            ? "border-ink bg-ink text-card"
+                            : "border-hairline bg-canvas text-ink-muted hover:border-ink hover:text-ink",
+                        ].join(" ")}
+                      >
+                        {isQuickTirana
+                          ? `${quickCity} (+${SHIPPING_TIRANA_ALL} L)`
+                          : quickCity}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-2 text-xs text-ink-muted">
+                  Delivery fee: {formatPriceAll(SHIPPING_TIRANA_ALL)} in Tiranë
+                  · {formatPriceAll(SHIPPING_OTHER_CITIES_ALL)} in other
+                  Albanian cities (rrethe).
+                </p>
                 {fieldErrors.city && (
                   <p className="mt-1.5 text-sm text-status-sold">
                     {fieldErrors.city[0]}
@@ -605,7 +679,7 @@ export function CheckoutClient() {
             ) : (
               <>
                 <span>
-                  Place Order · {formatPriceAll(totalAll)} Cash on Delivery
+                  Place Order · {formatPriceAll(grandTotalAll)} Cash on Delivery
                 </span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </>
@@ -615,7 +689,7 @@ export function CheckoutClient() {
 
         {/* Right: Order Summary */}
         <aside className="lg:col-span-5">
-          <div className="border border-hairline bg-card p-6 sm:p-8 lg:sticky lg:top-28">
+          <div className="border border-hairline bg-card p-6 sm:p-8 lg:sticky lg:top-24">
             <h2 className="font-serif text-[1.5rem] font-normal text-ink">
               Order summary
             </h2>
@@ -689,7 +763,7 @@ export function CheckoutClient() {
 
             <div className="mt-6 space-y-2.5 border-t border-hairline pt-5 text-sm">
               <div className="flex justify-between text-ink-muted">
-                <span>Items subtotal</span>
+                <span>Subtotal</span>
                 <span className="tabular-nums text-ink">
                   {formatPriceAll(totalAll)}
                 </span>
@@ -702,10 +776,12 @@ export function CheckoutClient() {
                   </span>
                 </div>
               )}
-              <div className="flex justify-between text-ink-muted">
-                <span>Delivery across Albania</span>
-                <span className="font-medium text-ink">
-                  Local courier (24–48h)
+              <div className="flex justify-between gap-4 text-ink-muted">
+                <span>Delivery</span>
+                <span className="text-right font-medium tabular-nums text-ink">
+                  {hasCity && shippingAll !== null
+                    ? `${formatPriceAll(shippingAll)} · ${tiranaSelected ? "Tiranë" : "Rrethe"}`
+                    : `${formatPriceAll(SHIPPING_TIRANA_ALL)} (Tiranë) · ${formatPriceAll(SHIPPING_OTHER_CITIES_ALL)} (Rrethe)`}
                 </span>
               </div>
               <div className="flex justify-between text-ink-muted">
@@ -719,9 +795,11 @@ export function CheckoutClient() {
             </div>
 
             <div className="mt-5 flex items-baseline justify-between border-t border-hairline pt-5">
-              <span className="text-base font-medium text-ink">Total due</span>
+              <span className="text-base font-medium text-ink">
+                Cash on Delivery Total
+              </span>
               <span className="text-[1.35rem] font-semibold tabular-nums text-ink">
-                {formatPriceAll(totalAll)}
+                {formatPriceAll(grandTotalAll)}
               </span>
             </div>
           </div>

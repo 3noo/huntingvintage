@@ -63,10 +63,19 @@ create table if not exists public.orders (
   status text not null default 'pending' check (
     status in ('pending', 'confirmed', 'delivered', 'cancelled')
   ),
+  subtotal_all integer not null default 0 check (subtotal_all >= 0),
+  shipping_all integer not null default 0 check (shipping_all >= 0),
   total_all integer not null check (total_all >= 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+-- Idempotent upgrades for existing orders tables
+alter table public.orders add column if not exists subtotal_all integer not null default 0;
+alter table public.orders add column if not exists shipping_all integer not null default 0;
+update public.orders
+  set subtotal_all = greatest(0, total_all - coalesce(shipping_all, 0))
+  where subtotal_all = 0 and total_all > 0;
 
 create table if not exists public.order_items (
   id uuid primary key default gen_random_uuid(),
@@ -151,7 +160,10 @@ set search_path = public
 as $$
 declare
   v_order_id uuid;
+  v_subtotal integer := 0;
+  v_shipping integer := 300;
   v_total integer := 0;
+  v_normalized_city text := '';
   v_found_count integer := 0;
   v_unavailable text;
   v_prod record;
@@ -172,7 +184,7 @@ begin
     if v_prod.status <> 'available' then
       v_unavailable := coalesce(v_unavailable || ', ', '') || v_prod.title;
     end if;
-    v_total := v_total + v_prod.price_all;
+    v_subtotal := v_subtotal + v_prod.price_all;
   end loop;
 
   if v_found_count <> (select count(distinct x) from unnest(p_product_ids) as x) then
@@ -183,6 +195,20 @@ begin
     raise exception 'PRODUCT_UNAVAILABLE: No longer available: %', v_unavailable;
   end if;
 
+  -- City-based COD shipping: Tiranë = 200 Lekë, other Albanian cities (rrethe) = 300 Lekë
+  v_normalized_city := regexp_replace(
+    translate(lower(trim(coalesce(p_city, ''))), 'ëéèêäáàâ', 'eeeeaaaa'),
+    '\s+',
+    ' ',
+    'g'
+  );
+  if v_normalized_city in ('tirane', 'tirana') then
+    v_shipping := 200;
+  else
+    v_shipping := 300;
+  end if;
+  v_total := v_subtotal + v_shipping;
+
   insert into public.orders (
     order_code,
     customer_name,
@@ -192,6 +218,8 @@ begin
     notes,
     payment_method,
     status,
+    subtotal_all,
+    shipping_all,
     total_all
   ) values (
     p_order_code,
@@ -202,6 +230,8 @@ begin
     nullif(trim(coalesce(p_notes, '')), ''),
     'cod',
     'pending',
+    v_subtotal,
+    v_shipping,
     v_total
   )
   returning id into v_order_id;

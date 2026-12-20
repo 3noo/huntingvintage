@@ -14,6 +14,7 @@ import type {
   UpdateProductInput,
 } from "@/types";
 import {
+  calculateShippingAll,
   generateOrderCode,
   getDiscountPercent,
   isOnSale,
@@ -87,7 +88,9 @@ async function readLocalDb(): Promise<LocalDatabaseSchema> {
         products: parsed.products.map((p) =>
           normalizeProductRow(p as unknown as Record<string, unknown>)
         ),
-        orders: parsed.orders,
+        orders: parsed.orders.map((o) =>
+          normalizeOrderRow(o as unknown as Record<string, unknown>)
+        ),
         order_items: parsed.order_items,
       };
     }
@@ -702,6 +705,38 @@ export async function deleteProduct(
 // ORDERS REPOSITORY
 // ---------------------------------------------------------------------------
 
+function normalizeOrderRow(row: Record<string, unknown>): Order {
+  const totalAll = Math.round(Number(row.total_all) || 0);
+  const shippingAll =
+    row.shipping_all !== null && row.shipping_all !== undefined
+      ? Math.round(Number(row.shipping_all) || 0)
+      : 0;
+  const subtotalAll =
+    row.subtotal_all !== null && row.subtotal_all !== undefined
+      ? Math.round(Number(row.subtotal_all) || 0)
+      : Math.max(0, totalAll - shippingAll);
+
+  return {
+    id: String(row.id),
+    order_code: String(row.order_code),
+    customer_name: String(row.customer_name),
+    customer_phone: String(row.customer_phone),
+    city: String(row.city),
+    address: String(row.address),
+    notes:
+      row.notes !== null && row.notes !== undefined && String(row.notes).trim()
+        ? String(row.notes)
+        : null,
+    payment_method: "cod",
+    status: row.status as OrderStatus,
+    subtotal_all: subtotalAll,
+    shipping_all: shippingAll,
+    total_all: totalAll,
+    created_at: String(row.created_at),
+    updated_at: String(row.updated_at),
+  };
+}
+
 function assembleOrdersWithItems(
   orders: Order[],
   items: OrderItem[]
@@ -744,11 +779,11 @@ export async function listOrders(
     }
 
     return (data ?? []).map((row) => {
-      const { order_items, ...orderFields } = row as Order & {
+      const { order_items, ...orderFields } = row as Record<string, unknown> & {
         order_items?: OrderItem[];
       };
       return {
-        ...orderFields,
+        ...normalizeOrderRow(orderFields),
         items: order_items ?? [],
       };
     });
@@ -792,10 +827,10 @@ export async function getOrderById(id: string): Promise<OrderWithItems | null> {
       throw new DbError(`Failed to load order: ${error.message}`, 500);
     }
     if (!data) return null;
-    const { order_items, ...orderFields } = data as Order & {
+    const { order_items, ...orderFields } = data as Record<string, unknown> & {
       order_items?: OrderItem[];
     };
-    return { ...orderFields, items: order_items ?? [] };
+    return { ...normalizeOrderRow(orderFields), items: order_items ?? [] };
   }
 
   const db = await readLocalDb();
@@ -895,7 +930,9 @@ export async function createOrder(
       orderCode = generateOrderCode();
     }
 
-    const totalAll = selectedProducts.reduce((sum, p) => sum + p.price_all, 0);
+    const subtotalAll = selectedProducts.reduce((sum, p) => sum + p.price_all, 0);
+    const shippingAll = calculateShippingAll(input.city);
+    const totalAll = subtotalAll + shippingAll;
     const orderId = crypto.randomUUID();
 
     const order: Order = {
@@ -908,6 +945,8 @@ export async function createOrder(
       notes: input.notes?.trim() ? input.notes.trim() : null,
       payment_method: "cod",
       status: "pending",
+      subtotal_all: subtotalAll,
+      shipping_all: shippingAll,
       total_all: totalAll,
       created_at: now,
       updated_at: now,

@@ -30,7 +30,7 @@ export function HomeHero() {
         aria-hidden="true"
       />
 
-      <div className="relative z-10 mx-auto w-full max-w-[1360px] px-5 pb-10 pt-36 sm:px-8 sm:pb-14 md:pb-18">
+      <div className="relative z-10 mx-auto w-full max-w-[1360px] px-5 pb-10 pt-28 sm:px-8 sm:pb-14 sm:pt-32 md:pb-18">
         <div className="max-w-3xl">
           <h1 className="animate-editorial-in font-serif text-[clamp(2.35rem,6vw,5.25rem)] font-normal leading-[0.98] tracking-[-0.03em] text-card">
             Discover Unique Vintage Treasures

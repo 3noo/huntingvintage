@@ -432,7 +432,11 @@ export function CartDrawer() {
                 {formatPriceAll(totalAll)}
               </span>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+            <p className="mt-2 text-xs text-ink-muted">
+              Delivery: 200 Lekë Tiranë · 300 Lekë other cities (added at
+              checkout)
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
               No online card required. We confirm your order via WhatsApp before
               dispatch.
             </p>

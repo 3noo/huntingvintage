@@ -1,6 +1,23 @@
 import type { Product } from "@/types";
 
-export const FREE_SHIPPING_THRESHOLD_ALL = 6000;
+export const SHIPPING_TIRANA_ALL = 200;
+export const SHIPPING_OTHER_CITIES_ALL = 300;
+
+export function isTiranaCity(city?: string | null): boolean {
+  if (!city) return false;
+  const normalized = city
+    .trim()
+    .toLowerCase()
+    .replace(/ë/g, "e")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ");
+  return normalized === "tirane" || normalized === "tirana";
+}
+
+export function calculateShippingAll(city?: string | null): number {
+  return isTiranaCity(city) ? SHIPPING_TIRANA_ALL : SHIPPING_OTHER_CITIES_ALL;
+}
 
 export function formatPriceAll(amount: number): string {
   const rounded = Math.round(Number(amount) || 0);

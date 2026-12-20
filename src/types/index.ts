@@ -87,6 +87,8 @@ export interface Order {
   notes: string | null;
   payment_method: "cod";
   status: OrderStatus;
+  subtotal_all: number;
+  shipping_all: number;
   total_all: number;
   created_at: string;
   updated_at: string;

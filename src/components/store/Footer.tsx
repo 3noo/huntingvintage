@@ -108,12 +108,6 @@ export function Footer() {
           <p>© {year} Hunting Vintage Albania.</p>
           <div className="flex items-center gap-6">
             <span>Pagesë në Dorëzim · Cash on Delivery</span>
-            <Link
-              href="/admin"
-              className="text-[#F4F1EC]/55 transition-colors duration-150 hover:text-canvas"
-            >
-              Admin
-            </Link>
           </div>
         </div>
       </div>

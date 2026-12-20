@@ -38,20 +38,20 @@ export function EditorialLookbook() {
           <Reveal delayMs={60}>
             <div className="aspect-[4/5] overflow-hidden bg-surface">
               <img
-                src="/images/highlight-3.jpeg"
-                alt="Styled vintage bowling shirt and off-white denim flatlay"
+                src="/images/lookbook-1.jpeg"
+                alt="Stack of three vintage brown and black leather jackets on studio concrete"
                 loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-500 ease-out hover:scale-[1.03]"
+                className="h-full w-full object-cover object-center transition-transform duration-500 ease-out hover:scale-[1.03]"
               />
             </div>
           </Reveal>
           <Reveal delayMs={130} className="mt-6 sm:mt-12">
             <div className="aspect-[4/5] overflow-hidden bg-surface">
               <img
-                src="/images/Hero6.jpeg"
-                alt="Styled graphic vintage tee and olive utility cargo shorts flatlay"
+                src="/images/lookbook-3.jpeg"
+                alt="Rust corduroy sherpa-collar Levi's trucker jacket styled with black denim and boots"
                 loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-500 ease-out hover:scale-[1.03]"
+                className="h-full w-full object-cover object-center transition-transform duration-500 ease-out hover:scale-[1.03]"
               />
             </div>
           </Reveal>
@@ -61,12 +61,12 @@ export function EditorialLookbook() {
       {/* Instagram Community Band */}
       <div className="mt-16 grid grid-cols-1 items-center gap-8 border-t border-hairline pt-14 sm:mt-20 sm:gap-10 sm:pt-16 lg:grid-cols-12">
         <Reveal className="lg:col-span-6">
-          <div className="aspect-[4/3] overflow-hidden bg-surface">
+          <div className="aspect-[4/5] max-h-[620px] w-full overflow-hidden bg-surface">
             <img
-              src="/images/highlight-2.jpeg"
-              alt="Vintage Rolling Stones graphic tee styled with straight denim"
+              src="/images/lookbook-2.jpeg"
+              alt="Black striped leather jacket, tan Levi's corduroy pants, camo bag, and Hunting Vintage studio flatlay"
               loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-500 ease-out hover:scale-[1.03]"
+              className="h-full w-full object-cover object-[center_35%] transition-transform duration-500 ease-out hover:scale-[1.03]"
             />
           </div>
         </Reveal>

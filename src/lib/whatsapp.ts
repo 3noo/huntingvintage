@@ -1,5 +1,5 @@
 import type { OrderWithItems } from "@/types";
-import { formatPriceAll } from "./format";
+import { formatPriceAll, isTiranaCity } from "./format";
 
 /**
  * Normalizes Albanian and international phone numbers to digits suitable for https://wa.me/<phone>
@@ -83,13 +83,29 @@ export function buildWhatsAppConfirmationMessage(
     ].join("\n");
   });
 
+  const pricingLines: string[] = [];
+  if (order.shipping_all > 0) {
+    const zoneLabel = isTiranaCity(order.city) ? "Tiranë" : "Rrethe";
+    const subtotalAll =
+      typeof order.subtotal_all === "number" && order.subtotal_all > 0
+        ? order.subtotal_all
+        : Math.max(0, order.total_all - order.shipping_all);
+    pricingLines.push(`Nëntotali: ${formatPriceAll(subtotalAll)}`);
+    pricingLines.push(
+      `Transporti (${zoneLabel}): +${formatPriceAll(order.shipping_all)}`
+    );
+  }
+  pricingLines.push(
+    `Totali (Pagesë në dorëzim): ${formatPriceAll(order.total_all)}`
+  );
+
   const lines: string[] = [
     greeting,
     "",
     `Porosia: ${order.order_code}`,
     ...itemLines,
     "",
-    `Totali (Pagesë në dorëzim): ${formatPriceAll(order.total_all)}`,
+    ...pricingLines,
     `Adresa e dërgesës: ${order.address}, ${order.city}`,
   ];
 

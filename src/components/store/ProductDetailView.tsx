@@ -165,7 +165,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
 
         {/* Right: Sticky Purchase & Spec Panel */}
         <div className="lg:col-span-5">
-          <div className="lg:sticky lg:top-28">
+          <div className="lg:sticky lg:top-24">
             {/* Semantic Status & Offer Badges */}
             <div className="flex flex-wrap items-center gap-2">
               {isReserved && (

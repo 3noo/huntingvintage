@@ -108,6 +108,12 @@ export function InventoryManager() {
     return { onSale, bundles };
   }, [products]);
 
+  useEffect(() => {
+    if (offerCounts.bundles === 0 && onlyBundles) {
+      setOnlyBundles(false);
+    }
+  }, [offerCounts.bundles, onlyBundles]);
+
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return products.filter((p) => {
@@ -283,20 +289,24 @@ export function InventoryManager() {
             <span className="tabular-nums opacity-85">{offerCounts.onSale}</span>
           </button>
 
-          <button
-            type="button"
-            aria-pressed={onlyBundles}
-            onClick={() => setOnlyBundles((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium rounded-sm border transition-colors duration-200 ${
-              onlyBundles
-                ? "bg-forest text-card border-forest"
-                : "bg-card text-ink border-hairline hover:bg-surface"
-            }`}
-          >
-            <Gift className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>1+1 Bundles</span>
-            <span className="tabular-nums opacity-85">{offerCounts.bundles}</span>
-          </button>
+          {offerCounts.bundles > 0 && (
+            <button
+              type="button"
+              aria-pressed={onlyBundles}
+              onClick={() => setOnlyBundles((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium rounded-sm border transition-colors duration-200 ${
+                onlyBundles
+                  ? "bg-forest text-card border-forest"
+                  : "bg-card text-ink border-hairline hover:bg-surface"
+              }`}
+            >
+              <Gift className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>1+1 Bundles</span>
+              <span className="tabular-nums opacity-85">
+                {offerCounts.bundles}
+              </span>
+            </button>
+          )}
 
           <select
             value={categoryFilter}
