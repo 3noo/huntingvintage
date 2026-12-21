@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   MessageCircle,
   Package,
@@ -55,9 +57,65 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
       : null;
 
   const activeImage = images[activeIndex] ?? images[0];
+  const hasMultiple = images.length > 1;
   const formattedCounter = `${String(activeIndex + 1).padStart(2, "0")} / ${String(
     images.length
   ).padStart(2, "0")}`;
+
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const touchLastRef = useRef<{ x: number; y: number } | null>(null);
+  const swipedRef = useRef(false);
+
+  const goPrev = useCallback(() => {
+    if (images.length <= 1) return;
+    setActiveIndex((prev) => (prev - 1 + images.length) % images.length);
+  }, [images.length]);
+
+  const goNext = useCallback(() => {
+    if (images.length <= 1) return;
+    setActiveIndex((prev) => (prev + 1) % images.length);
+  }, [images.length]);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (!hasMultiple || e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+    touchLastRef.current = { x: touch.clientX, y: touch.clientY };
+    swipedRef.current = false;
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!touchStartRef.current || e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    touchLastRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (!touchStartRef.current) return;
+    const start = touchStartRef.current;
+    const endTouch = e.changedTouches[0];
+    const end = endTouch
+      ? { x: endTouch.clientX, y: endTouch.clientY }
+      : touchLastRef.current;
+    touchStartRef.current = null;
+    touchLastRef.current = null;
+    if (!end) return;
+
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+
+    if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      swipedRef.current = true;
+      if (dx < 0) {
+        goNext();
+      } else {
+        goPrev();
+      }
+      window.setTimeout(() => {
+        swipedRef.current = false;
+      }, 300);
+    }
+  };
 
   // Escape key & body scroll lock for Lightbox
   useEffect(() => {
@@ -73,6 +131,32 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [lightboxOpen]);
+
+  // ArrowLeft / ArrowRight keyboard navigation (page & lightbox)
+  useEffect(() => {
+    if (!hasMultiple) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        goPrev();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        goNext();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [hasMultiple, goPrev, goNext]);
 
   const handleOrderNow = () => {
     if (!isAvailable) return;
@@ -130,33 +214,120 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
         {/* Left: Studio Photo Gallery */}
         <div className="lg:col-span-7">
-          <div className="relative aspect-[4/5] w-full overflow-hidden rounded-none bg-surface">
+          <div
+            className="relative aspect-[4/5] w-full cursor-zoom-in touch-pan-y select-none overflow-hidden rounded-none bg-surface"
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            onClick={() => {
+              if (swipedRef.current) return;
+              setLightboxOpen(true);
+            }}
+          >
             <img
               key={activeImage}
               src={activeImage}
               alt={`${product.title} studio photo ${activeIndex + 1}`}
+              draggable={false}
               className={[
                 "animate-gallery-fade h-full w-full object-cover",
                 !isAvailable ? "opacity-80" : "",
               ].join(" ")}
             />
 
+            {/* On-Image Prev / Next Navigation Arrows */}
+            {hasMultiple && (
+              <>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goPrev();
+                  }}
+                  className="absolute left-2.5 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-none border border-[#141311]/15 bg-[#FAF8F4]/85 text-ink backdrop-blur-sm transition-[background-color,border-color,transform] duration-200 ease-out hover:border-[#141311]/40 hover:bg-card active:scale-95 sm:left-3.5 sm:h-10 sm:w-10"
+                  aria-label="Previous photo"
+                >
+                  <ChevronLeft
+                    className="h-4 w-4 sm:h-[18px] sm:w-[18px]"
+                    aria-hidden="true"
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goNext();
+                  }}
+                  className="absolute right-2.5 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-none border border-[#141311]/15 bg-[#FAF8F4]/85 text-ink backdrop-blur-sm transition-[background-color,border-color,transform] duration-200 ease-out hover:border-[#141311]/40 hover:bg-card active:scale-95 sm:right-3.5 sm:h-10 sm:w-10"
+                  aria-label="Next photo"
+                >
+                  <ChevronRight
+                    className="h-4 w-4 sm:h-[18px] sm:w-[18px]"
+                    aria-hidden="true"
+                  />
+                </button>
+              </>
+            )}
+
             {/* Editorial Photo Counter when gallery has 2+ images */}
-            {images.length > 1 && (
-              <span className="absolute bottom-4 left-4 bg-[#FAF8F4]/90 px-2.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.16em] tabular-nums text-ink backdrop-blur-sm">
+            {hasMultiple && (
+              <span
+                onClick={(e) => e.stopPropagation()}
+                className="absolute bottom-4 left-4 z-10 bg-[#FAF8F4]/90 px-2.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.16em] tabular-nums text-ink backdrop-blur-sm"
+              >
                 {formattedCounter}
               </span>
             )}
 
             <button
               type="button"
-              onClick={() => setLightboxOpen(true)}
-              className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-none border border-hairline bg-[#FAF8F4]/90 px-3.5 py-2 text-[11px] font-medium uppercase tracking-[0.12em] text-ink backdrop-blur-sm transition-colors duration-150 hover:border-ink hover:bg-card"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxOpen(true);
+              }}
+              className="absolute bottom-4 right-4 z-10 inline-flex items-center gap-1.5 rounded-none border border-hairline bg-[#FAF8F4]/90 px-3.5 py-2 text-[11px] font-medium uppercase tracking-[0.12em] text-ink backdrop-blur-sm transition-colors duration-150 hover:border-ink hover:bg-card"
               aria-label="Zoom product photograph"
             >
               <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Inspect</span>
             </button>
+
+            {/* Razor-Thin Segmented Hairline Indicator */}
+            {hasMultiple && (
+              <div
+                className="absolute inset-x-0 bottom-0 z-10 flex gap-[2px]"
+                role="tablist"
+                aria-label="Product photographs"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {images.map((_, idx) => {
+                  const isSelected = idx === activeIndex;
+                  return (
+                    <button
+                      key={`indicator-${idx}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      aria-label={`View photograph ${idx + 1} of ${images.length}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActiveIndex(idx);
+                      }}
+                      className="group flex-1 pt-2 pb-0 focus-visible:outline-none"
+                    >
+                      <span
+                        className={[
+                          "block h-[2px] w-full transition-[background-color,opacity] duration-200 ease-out",
+                          isSelected
+                            ? "bg-ink"
+                            : "bg-[#141311]/25 group-hover:bg-[#141311]/55",
+                        ].join(" ")}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {images.length > 1 && (
@@ -419,7 +590,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
       {/* Smooth Lightbox Modal (Always Mounted for Fade/Scale Entrance & Exit) */}
       <div
         className={[
-          "fixed inset-0 z-50 flex items-center justify-center p-4 transition-[visibility] duration-300",
+          "fixed inset-0 z-50 flex touch-pan-y select-none items-center justify-center p-4 transition-[visibility] duration-300",
           lightboxOpen
             ? "visible pointer-events-auto"
             : "invisible pointer-events-none",
@@ -428,7 +599,13 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
         aria-modal={lightboxOpen}
         aria-hidden={!lightboxOpen}
         aria-label="Full size photograph"
-        onClick={() => setLightboxOpen(false)}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onClick={() => {
+          if (swipedRef.current) return;
+          setLightboxOpen(false);
+        }}
       >
         <div
           className={[
@@ -439,20 +616,67 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
         />
         <button
           type="button"
-          onClick={() => setLightboxOpen(false)}
+          onClick={(e) => {
+            e.stopPropagation();
+            setLightboxOpen(false);
+          }}
           className={[
-            "absolute right-5 top-5 z-10 inline-flex h-10 w-10 items-center justify-center rounded-none border border-[#FAF8F4]/30 bg-card text-ink transition-[opacity,background-color] duration-200 hover:bg-surface",
+            "absolute right-4 top-4 z-20 inline-flex h-10 w-10 items-center justify-center rounded-none border border-[#FAF8F4]/30 bg-card text-ink transition-[opacity,background-color] duration-200 hover:bg-surface sm:right-5 sm:top-5",
             lightboxOpen ? "opacity-100" : "opacity-0",
           ].join(" ")}
           aria-label="Close photograph zoom"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
+
+        {hasMultiple && (
+          <>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                goPrev();
+              }}
+              className={[
+                "absolute left-3 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-none border border-[#141311]/15 bg-[#FAF8F4]/90 text-ink backdrop-blur-sm transition-[opacity,background-color,transform] duration-200 ease-out hover:bg-card active:scale-95 sm:left-6 sm:h-11 sm:w-11",
+                lightboxOpen ? "opacity-100" : "opacity-0",
+              ].join(" ")}
+              aria-label="Previous photo in lightbox"
+            >
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                goNext();
+              }}
+              className={[
+                "absolute right-3 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-none border border-[#141311]/15 bg-[#FAF8F4]/90 text-ink backdrop-blur-sm transition-[opacity,background-color,transform] duration-200 ease-out hover:bg-card active:scale-95 sm:right-6 sm:h-11 sm:w-11",
+                lightboxOpen ? "opacity-100" : "opacity-0",
+              ].join(" ")}
+              aria-label="Next photo in lightbox"
+            >
+              <ChevronRight className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <span
+              onClick={(e) => e.stopPropagation()}
+              className={[
+                "absolute bottom-5 left-1/2 z-20 -translate-x-1/2 rounded-none border border-[#141311]/15 bg-[#FAF8F4]/90 px-3 py-1.5 text-[11px] font-medium uppercase tracking-[0.16em] tabular-nums text-ink backdrop-blur-sm transition-opacity duration-200",
+                lightboxOpen ? "opacity-100" : "opacity-0",
+              ].join(" ")}
+            >
+              {formattedCounter}
+            </span>
+          </>
+        )}
+
         <img
           src={activeImage}
-          alt={product.title}
+          alt={`${product.title} studio photo ${activeIndex + 1}`}
+          draggable={false}
           className={[
-            "relative z-10 max-h-[90vh] max-w-[92vw] object-contain transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "relative z-10 max-h-[82vh] max-w-[88vw] object-contain transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:max-w-[82vw]",
             lightboxOpen ? "scale-100 opacity-100" : "scale-[0.96] opacity-0",
           ].join(" ")}
           onClick={(e) => e.stopPropagation()}
