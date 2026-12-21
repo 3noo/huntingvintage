@@ -195,7 +195,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
       {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
-        className="mb-7 flex items-center gap-2 text-xs uppercase tracking-[0.12em] text-ink-muted"
+        className="mb-2.5 flex items-center gap-2 text-[11px] uppercase tracking-[0.12em] text-ink-muted lg:mb-7 lg:text-xs"
       >
         <Link href="/shop" className="transition-colors hover:text-ink">
           Shop
@@ -211,11 +211,11 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
         <span className="truncate text-ink">{product.title}</span>
       </nav>
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-14">
         {/* Left: Studio Photo Gallery */}
         <div className="lg:col-span-7">
           <div
-            className="relative aspect-[4/5] w-full cursor-zoom-in touch-pan-y select-none overflow-hidden rounded-none bg-surface"
+            className="relative aspect-[4/4.2] max-h-[54svh] w-full cursor-zoom-in touch-pan-y select-none overflow-hidden rounded-none bg-surface sm:max-h-[58svh] lg:aspect-[4/5] lg:max-h-none"
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
@@ -331,7 +331,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
           </div>
 
           {images.length > 1 && (
-            <div className="mt-3.5 grid grid-cols-4 gap-3 sm:grid-cols-5">
+            <div className="mt-3.5 hidden grid-cols-4 gap-3 sm:grid-cols-5 lg:grid">
               {images.map((src, idx) => {
                 const isSelected = idx === activeIndex;
                 return (
@@ -362,119 +362,136 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
 
         {/* Right: Sticky Architectural Purchase & Spec Panel */}
         <div className="lg:col-span-5">
-          <div className="lg:sticky lg:top-24">
-            {/* Semantic Status & Offer Badges */}
-            <div className="flex flex-wrap items-center gap-2">
-              {isReserved && (
-                <span className="inline-block bg-status-reserved-bg px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-status-reserved">
-                  Reserved · Rezervuar
-                </span>
-              )}
-              {isSold && (
-                <span className="inline-block bg-status-sold-bg px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-status-sold">
-                  Sold · E Shitur
-                </span>
-              )}
-              {isAvailable && bundleLabel && (
-                <span className="inline-block bg-forest px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-card">
-                  {bundleLabel}
-                </span>
-              )}
-              {isAvailable && discountPct !== null && (
-                <span className="inline-block bg-[#8B2E24] px-2.5 py-1 text-[11px] font-medium tabular-nums tracking-[0.06em] text-card">
-                  -{discountPct}%
-                </span>
-              )}
-              {isAvailable && !bundleLabel && discountPct === null && (
-                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-forest">
+          <div className="flex flex-col lg:sticky lg:top-24">
+            <div className="order-1">
+              {/* Semantic Status & Offer Badges */}
+              <div className="flex flex-wrap items-center gap-2">
+                {isReserved && (
+                  <span className="inline-block bg-status-reserved-bg px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-status-reserved">
+                    Reserved · Rezervuar
+                  </span>
+                )}
+                {isSold && (
+                  <span className="inline-block bg-status-sold-bg px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-status-sold">
+                    Sold · E Shitur
+                  </span>
+                )}
+                {isAvailable && bundleLabel && (
+                  <span className="inline-block bg-forest px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-card">
+                    {bundleLabel}
+                  </span>
+                )}
+                {isAvailable && discountPct !== null && (
+                  <span className="inline-block bg-[#8B2E24] px-2.5 py-1 text-[11px] font-medium tabular-nums tracking-[0.06em] text-card">
+                    -{discountPct}%
+                  </span>
+                )}
+                {isAvailable && !bundleLabel && discountPct === null && (
+                  <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-forest">
+                    Single piece available
+                  </p>
+                )}
+              </div>
+
+              <h1 className="mt-1.5 font-serif text-[1.55rem] font-normal leading-[1.12] tracking-[-0.025em] text-ink sm:text-[1.8rem] lg:mt-3 lg:text-[2.5rem] lg:leading-[1.08]">
+                {product.title}
+              </h1>
+
+              {/* Pricing Row */}
+              <div className="mt-2 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 lg:mt-4 lg:gap-x-3 lg:gap-y-1">
+                <p
+                  className={[
+                    "text-[1.35rem] font-semibold tabular-nums lg:text-[1.6rem]",
+                    isSold ? "text-ink-muted line-through" : "text-ink",
+                  ].join(" ")}
+                >
+                  {formatPriceAll(product.price_all)}
+                </p>
+
+                {discountPct !== null &&
+                  product.compare_at_price_all &&
+                  !isSold && (
+                    <>
+                      <span className="text-sm tabular-nums text-ink-muted line-through lg:text-base">
+                        {formatPriceAll(product.compare_at_price_all)}
+                      </span>
+                      <span className="text-xs font-medium tabular-nums text-forest lg:text-sm">
+                        Save {formatPriceAll(savingsAll)}
+                      </span>
+                    </>
+                  )}
+              </div>
+
+              {/* Mobile Above-the-Fold Archival Meta (Size · Era · Condition) */}
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] uppercase tracking-[0.12em] text-ink-muted lg:hidden">
+                <span>Size {product.size}</span>
+                <span aria-hidden="true">·</span>
+                <span>{product.era}</span>
+                {product.condition && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{product.condition}</span>
+                  </>
+                )}
+              </div>
+
+              {/* Subtle availability line for bundle / discounted items (desktop) */}
+              {isAvailable && (bundleLabel || discountPct !== null) && (
+                <p className="mt-2 hidden text-xs uppercase tracking-[0.12em] text-ink-muted lg:block">
                   Single piece available
                 </p>
               )}
             </div>
 
-            <h1 className="mt-3 font-serif text-[2rem] font-normal leading-[1.08] tracking-[-0.025em] text-ink md:text-[2.5rem]">
-              {product.title}
-            </h1>
-
-            {/* Pricing Row */}
-            <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <p
-                className={[
-                  "text-[1.6rem] font-semibold tabular-nums",
-                  isSold ? "text-ink-muted line-through" : "text-ink",
-                ].join(" ")}
-              >
-                {formatPriceAll(product.price_all)}
+            <div className="order-3 lg:order-2">
+              <p className="mt-5 max-w-[54ch] text-base leading-relaxed text-ink-muted">
+                {product.description}
               </p>
 
-              {discountPct !== null &&
-                product.compare_at_price_all &&
-                !isSold && (
-                  <>
-                    <span className="text-base tabular-nums text-ink-muted line-through">
-                      {formatPriceAll(product.compare_at_price_all)}
-                    </span>
-                    <span className="text-sm font-medium tabular-nums text-forest">
-                      Save {formatPriceAll(savingsAll)}
-                    </span>
-                  </>
-                )}
+              {/* Structured 2-Piece Bundle Breakdown */}
+              {bundleItems && (
+                <div className="mt-6 rounded-none border border-hairline bg-card p-5">
+                  <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-ink">
+                    <Package
+                      className="h-4 w-4 text-forest"
+                      aria-hidden="true"
+                    />
+                    <span>Included in This 2-Piece Drop</span>
+                  </div>
+                  <ul className="mt-4 divide-y divide-hairline">
+                    {bundleItems.map((piece, idx) => (
+                      <li
+                        key={`${piece.title}-${idx}`}
+                        className="py-3.5 first:pt-0 last:pb-0"
+                      >
+                        <div className="flex items-baseline justify-between gap-3">
+                          <p className="text-sm font-medium text-ink">
+                            Piece {idx + 1}: {piece.title}
+                          </p>
+                          <span className="shrink-0 text-xs uppercase tracking-[0.1em] text-ink-muted">
+                            Size {piece.size}
+                          </span>
+                        </div>
+                        {piece.note && (
+                          <p className="mt-1.5 inline-block bg-[#E4EDE7] px-2.5 py-0.5 text-xs font-medium text-forest">
+                            {piece.note}
+                          </p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
 
-            {/* Subtle availability line for bundle / discounted items */}
-            {isAvailable && (bundleLabel || discountPct !== null) && (
-              <p className="mt-2 text-xs uppercase tracking-[0.12em] text-ink-muted">
-                Single piece available
-              </p>
-            )}
-
-            <p className="mt-5 max-w-[54ch] text-base leading-relaxed text-ink-muted">
-              {product.description}
-            </p>
-
-            {/* Structured 2-Piece Bundle Breakdown */}
-            {bundleItems && (
-              <div className="mt-6 rounded-none border border-hairline bg-card p-5">
-                <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-ink">
-                  <Package
-                    className="h-4 w-4 text-forest"
-                    aria-hidden="true"
-                  />
-                  <span>Included in This 2-Piece Drop</span>
-                </div>
-                <ul className="mt-4 divide-y divide-hairline">
-                  {bundleItems.map((piece, idx) => (
-                    <li
-                      key={`${piece.title}-${idx}`}
-                      className="py-3.5 first:pt-0 last:pb-0"
-                    >
-                      <div className="flex items-baseline justify-between gap-3">
-                        <p className="text-sm font-medium text-ink">
-                          Piece {idx + 1}: {piece.title}
-                        </p>
-                        <span className="shrink-0 text-xs uppercase tracking-[0.1em] text-ink-muted">
-                          Size {piece.size}
-                        </span>
-                      </div>
-                      {piece.note && (
-                        <p className="mt-1.5 inline-block bg-[#E4EDE7] px-2.5 py-0.5 text-xs font-medium text-forest">
-                          {piece.note}
-                        </p>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
             {/* Primary & Secondary Architectural Purchase Actions */}
-            <div className="mt-8 space-y-3">
+            <div className="order-2 mt-4 space-y-2.5 lg:order-3 lg:mt-8 lg:space-y-3">
               {isAvailable ? (
                 <>
                   <button
                     type="button"
                     onClick={handleOrderNow}
-                    className="group flex w-full items-center justify-center gap-2.5 rounded-none bg-forest px-6 py-4 text-xs font-medium uppercase tracking-[0.16em] text-card transition-[background-color,transform] duration-200 ease-out hover:bg-forest-hover active:scale-[0.99]"
+                    className="group flex w-full items-center justify-center gap-2.5 rounded-none bg-forest px-6 py-3.5 text-xs font-medium uppercase tracking-[0.16em] text-card transition-[background-color,transform] duration-200 ease-out hover:bg-forest-hover active:scale-[0.99] lg:py-4"
                   >
                     <span>Order Now (Cash on Delivery)</span>
                     <ArrowRight
@@ -486,7 +503,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                   <button
                     type="button"
                     onClick={handleAddToBag}
-                    className="flex w-full items-center justify-center gap-2 rounded-none border border-ink bg-transparent px-6 py-3.5 text-xs font-medium uppercase tracking-[0.16em] text-ink transition-[background-color,color,transform] duration-200 ease-out hover:bg-ink hover:text-card active:scale-[0.99]"
+                    className="flex w-full items-center justify-center gap-2 rounded-none border border-ink bg-transparent px-6 py-3 text-xs font-medium uppercase tracking-[0.16em] text-ink transition-[background-color,color,transform] duration-200 ease-out hover:bg-ink hover:text-card active:scale-[0.99] lg:py-3.5"
                   >
                     {inBag ? (
                       <>
@@ -522,7 +539,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
             </div>
 
             {/* Compact 3-Item Trust Strip */}
-            <div className="mt-6 grid grid-cols-1 gap-4 border-t border-hairline pt-6 sm:grid-cols-3">
+            <div className="order-4 mt-6 grid grid-cols-1 gap-4 border-t border-hairline pt-6 sm:grid-cols-3">
               <div className="flex items-start gap-2.5 sm:flex-col sm:gap-1.5">
                 <Truck
                   className="mt-0.5 h-4 w-4 shrink-0 text-forest sm:mt-0"
@@ -568,7 +585,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
             </div>
 
             {/* Archival Specifications Table */}
-            <dl className="mt-8 divide-y divide-hairline border-y border-hairline">
+            <dl className="order-5 mt-8 divide-y divide-hairline border-y border-hairline">
               {specs.map((spec) => (
                 <div
                   key={spec.label}
